@@ -49,7 +49,7 @@ function shapeToSvg(el: ShapeElement): string {
     return `<path d="${HEART_PATH}" transform="${transform}" fill="${ENGRAVE_COLOR}"/>`;
   }
 
-  const points = shapePoints(el.shape as any);
+  const points = shapePoints(el.shape);
   const pairs: string[] = [];
   for (let i = 0; i < points.length; i += 2) {
     pairs.push(`${points[i]},${points[i + 1]}`);

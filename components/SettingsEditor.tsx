@@ -66,7 +66,7 @@ export default function SettingsEditor() {
 
       setBanners(bannersData);
       setHomeImages(homeData);
-      setCategories(catsData as ProductCategory[]);
+      setCategories(catsData);
       setLoading(false);
     } catch (err) {
       console.error('Error loading data:', err);

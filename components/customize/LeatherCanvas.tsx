@@ -67,7 +67,7 @@ function shapeNode(el: ShapeElement, common: Record<string, unknown>): React.Rea
     <Line
       key={el.id}
       {...common}
-      points={shapePoints(el.shape as any)}
+      points={shapePoints(el.shape)}
       closed
       fill={LEATHER_ENGRAVE_COLOR}
     />

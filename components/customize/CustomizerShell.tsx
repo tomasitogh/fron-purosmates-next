@@ -205,11 +205,11 @@ export default function CustomizerShell() {
 
   const handleUpdateSelected = (patch: SelectedElementPatch) => {
     if (!selectedId) return;
-    patchElement(selectedId, patch as Partial<DesignElement>);
+    patchElement(selectedId, patch);
   };
 
   const handleCanvasUpdate = (id: string, patch: ElementPatch) => {
-    patchElement(id, patch as Partial<DesignElement>);
+    patchElement(id, patch);
   };
 
   const handleDeleteSelected = () => {

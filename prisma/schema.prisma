@@ -7,140 +7,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  image         String?   @db.Text
-  role          String    @default("USER")
-  phoneNumber   String?   @map("phone_number")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  
-  accounts      Account[]
-  sessions      Session[]
-  orders        Order[]
-  
-  @@map("auth_users")
-}
-
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-  @@index([userId])
-  @@map("auth_accounts")
-}
-
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@index([userId])
-  @@map("auth_sessions")
-}
-
-model VerificationToken {
-  identifier String
-  token      String
-  expires    DateTime
-
-  @@id([identifier, token])
-  @@map("auth_verification_tokens")
-}
-
-// Modelos del Backend (Java/Spring Boot)
-
-model Category {
-  id          BigInt    @id @default(autoincrement())
-  description String    @unique
-  products    Product[]
-
-  @@map("category")
-}
-
-model Product {
-  id                BigInt         @id @default(autoincrement())
-  name              String
-  slug              String         @unique
-  description       String?        @db.Text
-  price             Float
-  stock             Int
-  active            Boolean        @default(true)
-  isCustomizable    Boolean        @default(false) @map("is_customizable")
-  customizationCost Float          @default(0.0) @map("customization_cost")
-  categoryId        BigInt?        @map("category_id")
-  category          Category?      @relation(fields: [categoryId], references: [id])
-  images            ProductImage[]
-  orderItems        OrderItem[]
-
-  @@map("product")
-}
-
-model ProductImage {
-  productId BigInt @map("product_id")
-  url       String @map("image_url") @db.VarChar(500)
-  scale     Float  @default(1.0) @map("image_scale")
-  x         Float  @default(0.0) @map("image_x")
-  y         Float  @default(0.0) @map("image_y")
-
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  // Hibernate usa una tabla de colección sin ID propio, pero Prisma exige uno.
-  // Usamos una clave compuesta (product_id + url) para satisfacer a Prisma sin romper Hibernate.
-  @@id([productId, url])
-  @@map("product_images")
-}
-
-model Order {
-  id            BigInt      @id @default(autoincrement())
-  userId        String?     @map("user_id") @db.VarChar(191) // Explicitly set to 191 to match standard Auth User ID
-  guestFirstname String?    @map("guest_firstname")
-  guestLastname String?     @map("guest_lastname")
-  guestEmail    String?     @map("guest_email")
-  guestPhone    String?     @map("guest_phone")
-  total         Float       @map("total_amount")
-  status        String      @default("PENDING") // Enum: PENDING, SHIPPED, DELIVERED, CANCELLED
-  paymentStatus String      @default("PENDING") @map("payment_status") // Enum: PENDING, APPROVED, REJECTED
-  createdAt     DateTime    @default(now()) @map("created_at")
-  items         OrderItem[]
-
-  user User? @relation(fields: [userId], references: [id])
-
-  @@map("orders")
-}
-
-model OrderItem {
-  id               BigInt  @id @default(autoincrement())
-  orderId          BigInt? @map("order_id")
-  productId        BigInt  @map("product_id")
-  quantity         Int
-  price            Float
-  hasCustomization Boolean @default(false)
-
-  order   Order?  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id])
-
-  @@map("order_item")
-}
+// IMPORTANTE: esta base es la MISMA que usa el backend (Spring Boot).
+// Todas las tablas de la tienda (productos, pedidos, usuarios, categorías...) las
+// crea y migra el backend con Hibernate: NO las modeles acá ni las escribas desde
+// el frontend. Acá van solo las tablas propias del frontend (notificaciones push).
+// Si cambiás este archivo, el cambio de base hay que hacerlo a mano en producción
+// (ver docs/FLUJO_DE_TRABAJO.md). El CI del backend compara este archivo contra
+// el esquema real todos los días.
 
 model AdminFCMToken {
   id         BigInt   @id @default(autoincrement())
@@ -169,4 +42,3 @@ model NotificationLog {
 
   @@map("notification_log")
 }
-
