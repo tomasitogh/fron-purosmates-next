@@ -141,8 +141,17 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
     if (selectedType.length === 0) {
       return products;
     }
-    return products.filter((product) => selectedType.includes(product.category?.description || ''));
-  }, [selectedType, products]);
+    // FilterTabs guarda las categorías en minúsculas: comparamos igual para que
+    // "Mates" (como viene del backend) coincida con "mates".
+    return products.filter((product) => {
+      const fromProduct = product.category?.description?.trim();
+      const fromList = categories?.find(
+        (c) => product.category?.id != null && c.id === product.category.id
+      );
+      const categoryName = (fromProduct || fromList?.description || '').trim().toLowerCase();
+      return selectedType.some((selected) => selected.trim().toLowerCase() === categoryName);
+    });
+  }, [selectedType, products, categories]);
 
   useEffect(() => {
     if (successMessage) {

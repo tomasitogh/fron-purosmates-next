@@ -23,6 +23,7 @@ import {
 import { toast } from 'react-hot-toast';
 import { AppDispatch, RootState } from '@/redux/store';
 import { fetchAllProductsAdmin, fetchProducts, Product } from '@/redux/productSlice';
+import { bulkUpdateStock, clearAdminMessages, StockUpdateItem } from '@/redux/adminSlice';
 import { TokenGetter } from '@/lib/apiClient';
 
 // Modelos de datos
@@ -64,6 +65,14 @@ export interface OtherExpense {
 }
 
 const STORAGE_KEY = 'pm-admin-expenses-data-v1';
+
+// Normaliza textos para comparar ("Marrón" = "marron").
+const normalizeText = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 const SUPPLIERS_STORAGE_KEY = 'pm-admin-suppliers-v1';
 
 // Proveedores preestablecidos
@@ -535,6 +544,62 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
     toast.success(`Proveedor "${trimmed}" agregado`);
   };
 
+  // Suma al stock de la web los productos de un pedido NUEVO.
+  // Busca el producto publicado (activo o pausado) y la variante por color.
+  // Si el producto estaba en 0 y ahora tiene stock, el backend lo vuelve a activar.
+  const addOrderStockToWeb = async (items: OrderProductItem[]) => {
+    if (!getToken || !products || products.length === 0) return;
+
+    const updatesBySku = new Map<string, number>();
+    const notMatched: string[] = [];
+
+    items.forEach((item) => {
+      // Se busca por nombre: el catálogo fijo de este archivo usa ids propios
+      // que podrían chocar con los de la web.
+      const product = products.find((p) => normalizeText(p.name) === normalizeText(item.name));
+      if (!product) return; // No está publicado en la web: no hay stock que sumar.
+
+      const variants = product.variants || [];
+      const color = item.color ? normalizeText(item.color) : '';
+      const variant = color
+        ? variants.find((v) => normalizeText(v.name) === color) ||
+          variants.find((v) => normalizeText(v.name).includes(color))
+        : variants.length === 1
+          ? variants[0]
+          : undefined;
+
+      if (!variant) {
+        notMatched.push(item.color ? `${item.name} (${item.color})` : item.name);
+        return;
+      }
+      updatesBySku.set(variant.sku, (updatesBySku.get(variant.sku) || 0) + item.quantity);
+    });
+
+    const updates: StockUpdateItem[] = Array.from(updatesBySku, ([sku, quantity]) => ({
+      sku,
+      quantity,
+    }));
+
+    if (updates.length > 0) {
+      try {
+        const result = await dispatch(bulkUpdateStock({ updates, getToken })).unwrap();
+        toast.success(`Stock de la web actualizado (${result.updated} variante/s)`);
+        dispatch(fetchAllProductsAdmin(getToken));
+      } catch {
+        toast.error('El pedido se guardó, pero no se pudo actualizar el stock de la web');
+      } finally {
+        dispatch(clearAdminMessages());
+      }
+    }
+
+    if (notMatched.length > 0) {
+      toast.error(
+        `No encontré el color en la web para: ${notMatched.join(', ')}. Sumá ese stock a mano.`,
+        { duration: 8000 }
+      );
+    }
+  };
+
   // Guardar o Actualizar Pedido
   const handleSaveOrder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -635,6 +700,7 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
     };
 
     setOrders([newOrder, ...orders]);
+    addOrderStockToWeb(validItems);
     setShowOrderModal(false);
     setOrderFormRef('');
     setIsAddingNewSupplier(false);
@@ -1975,20 +2041,6 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                     />
                   </div>
                 </div>
-              </div>
-
-              {/* Notas opcionales */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-gray-700">
-                  Notas o aclaraciones (Opcional)
-                </label>
-                <input
-                  type="text"
-                  value={orderFormNotes}
-                  onChange={(e) => setOrderFormNotes(e.target.value)}
-                  placeholder="Ej: Pagado por transferencia bancaria"
-                  className="w-full rounded-lg border border-gray-300 p-2 text-xs focus:border-[#D4AF37] focus:outline-none"
-                />
               </div>
 
               <div className="flex justify-end gap-3 border-t pt-4">
