@@ -13,6 +13,20 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+// Foto de referencia: mismos límites que el backend. Solo fotos (sin SVG ni PDF)
+// y hasta 10 MB: una foto de celular pesa 2-5 MB, así que sobra margen.
+const ALLOWED_REF_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+const ALLOWED_REF_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
+const MAX_REF_BYTES = 10 * 1024 * 1024;
+
+// Algunos navegadores no informan el tipo de las fotos HEIC: ahí se mira la extensión.
+const isAllowedRefFile = (file: File) => {
+  const type = file.type.toLowerCase();
+  if (type) return ALLOWED_REF_TYPES.includes(type);
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  return ALLOWED_REF_EXTENSIONS.includes(ext);
+};
+
 interface FormData {
   nombre: string;
   empresa: string;
@@ -73,8 +87,15 @@ export default function CorporateGiftsForm() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 15 * 1024 * 1024) {
-      toast.error('El archivo es demasiado grande (máximo 15 MB).');
+    if (!isAllowedRefFile(file)) {
+      toast.error('Solo se aceptan imágenes JPG, PNG, WEBP o HEIC.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > MAX_REF_BYTES) {
+      toast.error('La imagen es demasiado grande (máximo 10 MB).');
+      e.target.value = '';
       return;
     }
 
@@ -376,7 +397,7 @@ export default function CorporateGiftsForm() {
             type="file"
             ref={refFileInputRef}
             onChange={handleRefFileChange}
-            accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp,application/pdf"
+            accept={[...ALLOWED_REF_TYPES, '.heic', '.heif'].join(',')}
             className="hidden"
           />
 
