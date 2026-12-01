@@ -19,7 +19,7 @@
     "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm test && scripts/ci/check-repo.sh"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": [
+    "*.{ts,tsx,js,jsx,mjs}": [
       "eslint --fix --max-warnings 0 --pass-on-unpruned-suppressions",
       "prettier --write"
     ],

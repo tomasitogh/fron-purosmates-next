@@ -9,6 +9,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const log = (msg) => process.stdout.write(`${msg}\n`);
 const SEVERITIES = new Set(['high', 'critical']);
 const base = process.argv[2];
 if (!base) {
@@ -48,13 +49,13 @@ const before = audit(baseDir);
 const after = audit(process.cwd());
 const added = [...after.entries()].filter(([id]) => !before.has(id));
 
-console.log(`Vulnerabilidades altas/críticas: base ${before.size}, este PR ${after.size}.`);
+log(`Vulnerabilidades altas/críticas: base ${before.size}, este PR ${after.size}.`);
 if (added.length === 0) {
-  console.log('Este PR no agrega vulnerabilidades altas ni críticas ✔');
+  log('Este PR no agrega vulnerabilidades altas ni críticas ✔');
   process.exit(0);
 }
 for (const [id, adv] of added) {
-  console.log(
+  log(
     `::error::${adv.severity.toUpperCase()} nueva en ${adv.module_name} ` +
       `(${adv.vulnerable_versions}, arreglada en ${adv.patched_versions}): ${adv.title} [${id}]`
   );
