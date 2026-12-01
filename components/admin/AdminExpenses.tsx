@@ -81,37 +81,6 @@ const DEFAULT_SUPPLIERS = ['Argentino al Límite', 'Aquiles Rosas', 'Ponele H'];
 // Colores oficiales de los productos de Puros Mates (solo los publicados)
 const PUROS_COLORS = ['Negro', 'Marrón', 'Suela', 'Chocolate', 'Algarrobo'];
 
-// Catálogo oficial de productos de Puros Mates (activos e inactivos, disponibles siempre)
-const OFFICIAL_PUROS_PRODUCTS: { id: number; name: string; price: number; active: boolean }[] = [
-  { id: 201, name: 'Mate Camionero Cuero Vacuno', price: 36000, active: true },
-  { id: 202, name: 'Mate Camionero de Algarrobo', price: 34000, active: true },
-  { id: 203, name: 'Mate Camionero Uruguayo', price: 38000, active: true },
-  { id: 204, name: 'Mate Camionero Cincelado', price: 42000, active: true },
-  { id: 205, name: 'Mate Camionero Premium', price: 39000, active: true },
-  { id: 206, name: 'Mate Camionero', price: 35000, active: true },
-  { id: 101, name: 'Mate Imperial Premium de Calabaza', price: 42000, active: true },
-  { id: 102, name: 'Mate Imperial Cincelado', price: 46000, active: true },
-  { id: 103, name: 'Mate Imperial de Algarrobo', price: 40000, active: true },
-  { id: 104, name: 'Mate Imperial Cuero Liso', price: 43000, active: true },
-  { id: 105, name: 'Mate Imperial Deluxe', price: 48000, active: true },
-  { id: 106, name: 'Mate Imperial', price: 41000, active: true },
-  { id: 301, name: 'Mate Torpedo Deluxe', price: 35000, active: true },
-  { id: 302, name: 'Mate Torpedo Cincelado', price: 39000, active: true },
-  { id: 303, name: 'Mate Torpedo', price: 33000, active: true },
-  { id: 401, name: 'Mate Criollo', price: 28000, active: true },
-  { id: 402, name: 'Mate Muu', price: 31000, active: true },
-  { id: 403, name: 'Mate Ranchero', price: 29000, active: true },
-  { id: 501, name: 'Bombilla Pico de Loro Alpaca Maciza', price: 14500, active: true },
-  { id: 502, name: 'Bombillón de Alpaca', price: 18500, active: true },
-  { id: 503, name: 'Bombilla de Acero Inox', price: 9500, active: true },
-  { id: 601, name: 'Termo Media Manija Acero 1L', price: 48000, active: true },
-  { id: 701, name: 'Canasta Matera', price: 35000, active: true },
-  { id: 702, name: 'Yerbero de Cuero', price: 16000, active: true },
-  { id: 703, name: 'Tapa Mate', price: 6500, active: true },
-  { id: 704, name: 'Luz de Mate', price: 8500, active: true },
-  { id: 705, name: 'Base de Cuero', price: 12000, active: true },
-];
-
 // Datos iniciales de demostración
 const DEFAULT_ORDERS: SupplierOrder[] = [
   {
@@ -188,29 +157,18 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
   const dispatch = useDispatch<AppDispatch>();
   const { items: products } = useSelector((state: RootState) => state.products);
 
-  // Lista unificada de productos: backend (activos e inactivos) + catálogo oficial de Puros Mates
-  const allAvailableProducts = useMemo(() => {
-    const map = new Map<string, { id: number; name: string; price: number; active: boolean }>();
-
-    // 1. Catálogo oficial de la tienda
-    OFFICIAL_PUROS_PRODUCTS.forEach((p) => {
-      map.set(p.name.toLowerCase().trim(), p);
-    });
-
-    // 2. Si Redux tiene productos cargados (activos o inactivos), se actualizan o agregan
-    if (products && products.length > 0) {
-      products.forEach((p) => {
-        map.set(p.name.toLowerCase().trim(), {
-          id: p.id,
-          name: p.name,
-          price: p.price,
-          active: p.active,
-        });
-      });
-    }
-
-    return Array.from(map.values());
-  }, [products]);
+  // Opciones del buscador: SOLO los productos publicados en la web (activos y pausados).
+  // Si querés algo que no está publicado, lo escribís a mano en el campo.
+  const allAvailableProducts = useMemo(
+    () =>
+      (products || []).map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        active: p.active,
+      })),
+    [products]
+  );
 
   // Pestañas (Hojas de Excel): 'gastos' | 'precios' | 'resumen'
   const [activeSheet, setActiveSheet] = useState<'gastos' | 'precios' | 'resumen'>('gastos');
@@ -1871,6 +1829,8 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                               onChange={(e) => {
                                 const updated = [...orderFormItems];
                                 updated[index].name = e.target.value;
+                                // Si escribe a mano, deja de estar unido a un producto de la web.
+                                updated[index].productId = undefined;
                                 setOrderFormItems(updated);
                                 setActiveSearchIndex(index);
                               }}
@@ -1887,7 +1847,14 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                                   p.name.toLowerCase().includes(query)
                                 );
 
-                                if (matches.length === 0) return null;
+                                if (matches.length === 0) {
+                                  return (
+                                    <div className="absolute top-full right-0 left-0 z-40 mt-1 rounded-xl border border-gray-200 bg-white px-2.5 py-2 text-[11px] text-gray-500 shadow-lg">
+                                      No está publicado en la web. Se guarda igual como texto libre
+                                      (no suma stock).
+                                    </div>
+                                  );
+                                }
 
                                 return (
                                   <div className="absolute top-full right-0 left-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-300 bg-white p-1 shadow-2xl">

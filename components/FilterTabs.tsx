@@ -40,11 +40,11 @@ export default function FilterTabs({ categories, selectedType, onFilterChange }:
       </div>
 
       {isOpen && (
-        <div className="animate-in fade-in slide-in-from-top-2 flex flex-col gap-2 overflow-hidden duration-200">
+        <div className="animate-in fade-in slide-in-from-top-2 flex flex-col gap-2 overflow-hidden duration-200 md:flex-row md:flex-wrap">
           {categories.map((category) => (
             <button
               key={category}
-              className={`w-full rounded-lg border border-gray-100 px-4 py-2 text-left capitalize shadow-sm transition-all duration-200 ${
+              className={`w-full rounded-lg border border-gray-100 px-4 py-2 text-left capitalize shadow-sm transition-all duration-200 md:w-auto md:whitespace-nowrap ${
                 selectedCategories.includes(category.toLowerCase())
                   ? 'border-[#254642] bg-[#254642] font-semibold text-white'
                   : 'bg-white text-gray-700 hover:border-[#254642]/30 hover:bg-gray-50'
