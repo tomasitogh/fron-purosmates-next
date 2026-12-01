@@ -23,6 +23,7 @@ import {
 import { toast } from 'react-hot-toast';
 import { AppDispatch, RootState } from '@/redux/store';
 import { fetchAllProductsAdmin, fetchProducts, Product } from '@/redux/productSlice';
+import { bulkUpdateStock, clearAdminMessages, StockUpdateItem } from '@/redux/adminSlice';
 import { TokenGetter } from '@/lib/apiClient';
 
 // Modelos de datos
@@ -64,44 +65,48 @@ export interface OtherExpense {
 }
 
 const STORAGE_KEY = 'pm-admin-expenses-data-v1';
+
+// Normaliza textos para comparar ("Marrón" = "marron").
+const normalizeText = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 const SUPPLIERS_STORAGE_KEY = 'pm-admin-suppliers-v1';
+
+// Semáforo de precios (Hoja 2): si el precio de la web le gana al costo por
+// esta cantidad de pesos o menos, se marca en amarillo ("muy justo").
+const PRICE_WARNING_MARGIN = 2000;
+
+type PriceLight = 'red' | 'yellow' | 'green';
+const getPriceLight = (webPrice: number, realCost: number): PriceLight => {
+  const diff = webPrice - realCost;
+  if (diff < 0) return 'red';
+  if (diff <= PRICE_WARNING_MARGIN) return 'yellow';
+  return 'green';
+};
+const PRICE_LIGHT_STYLES: Record<PriceLight, { box: string; dot: string; label: string }> = {
+  red: { box: 'border-red-300 bg-red-50 text-red-800', dot: 'bg-red-500', label: 'Menor al costo' },
+  yellow: {
+    box: 'border-amber-300 bg-amber-50 text-amber-800',
+    dot: 'bg-amber-400',
+    label: 'Muy justo',
+  },
+  green: {
+    box: 'border-emerald-300 bg-emerald-50 text-emerald-800',
+    dot: 'bg-emerald-500',
+    label: 'Bien',
+  },
+};
+const formatDiff = (diff: number) =>
+  `${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toLocaleString('es-AR')}`;
 
 // Proveedores preestablecidos
 const DEFAULT_SUPPLIERS = ['Argentino al Límite', 'Aquiles Rosas', 'Ponele H'];
 
 // Colores oficiales de los productos de Puros Mates (solo los publicados)
 const PUROS_COLORS = ['Negro', 'Marrón', 'Suela', 'Chocolate', 'Algarrobo'];
-
-// Catálogo oficial de productos de Puros Mates (activos e inactivos, disponibles siempre)
-const OFFICIAL_PUROS_PRODUCTS: { id: number; name: string; price: number; active: boolean }[] = [
-  { id: 201, name: 'Mate Camionero Cuero Vacuno', price: 36000, active: true },
-  { id: 202, name: 'Mate Camionero de Algarrobo', price: 34000, active: true },
-  { id: 203, name: 'Mate Camionero Uruguayo', price: 38000, active: true },
-  { id: 204, name: 'Mate Camionero Cincelado', price: 42000, active: true },
-  { id: 205, name: 'Mate Camionero Premium', price: 39000, active: true },
-  { id: 206, name: 'Mate Camionero', price: 35000, active: true },
-  { id: 101, name: 'Mate Imperial Premium de Calabaza', price: 42000, active: true },
-  { id: 102, name: 'Mate Imperial Cincelado', price: 46000, active: true },
-  { id: 103, name: 'Mate Imperial de Algarrobo', price: 40000, active: true },
-  { id: 104, name: 'Mate Imperial Cuero Liso', price: 43000, active: true },
-  { id: 105, name: 'Mate Imperial Deluxe', price: 48000, active: true },
-  { id: 106, name: 'Mate Imperial', price: 41000, active: true },
-  { id: 301, name: 'Mate Torpedo Deluxe', price: 35000, active: true },
-  { id: 302, name: 'Mate Torpedo Cincelado', price: 39000, active: true },
-  { id: 303, name: 'Mate Torpedo', price: 33000, active: true },
-  { id: 401, name: 'Mate Criollo', price: 28000, active: true },
-  { id: 402, name: 'Mate Muu', price: 31000, active: true },
-  { id: 403, name: 'Mate Ranchero', price: 29000, active: true },
-  { id: 501, name: 'Bombilla Pico de Loro Alpaca Maciza', price: 14500, active: true },
-  { id: 502, name: 'Bombillón de Alpaca', price: 18500, active: true },
-  { id: 503, name: 'Bombilla de Acero Inox', price: 9500, active: true },
-  { id: 601, name: 'Termo Media Manija Acero 1L', price: 48000, active: true },
-  { id: 701, name: 'Canasta Matera', price: 35000, active: true },
-  { id: 702, name: 'Yerbero de Cuero', price: 16000, active: true },
-  { id: 703, name: 'Tapa Mate', price: 6500, active: true },
-  { id: 704, name: 'Luz de Mate', price: 8500, active: true },
-  { id: 705, name: 'Base de Cuero', price: 12000, active: true },
-];
 
 // Datos iniciales de demostración
 const DEFAULT_ORDERS: SupplierOrder[] = [
@@ -179,29 +184,18 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
   const dispatch = useDispatch<AppDispatch>();
   const { items: products } = useSelector((state: RootState) => state.products);
 
-  // Lista unificada de productos: backend (activos e inactivos) + catálogo oficial de Puros Mates
-  const allAvailableProducts = useMemo(() => {
-    const map = new Map<string, { id: number; name: string; price: number; active: boolean }>();
-
-    // 1. Catálogo oficial de la tienda
-    OFFICIAL_PUROS_PRODUCTS.forEach((p) => {
-      map.set(p.name.toLowerCase().trim(), p);
-    });
-
-    // 2. Si Redux tiene productos cargados (activos o inactivos), se actualizan o agregan
-    if (products && products.length > 0) {
-      products.forEach((p) => {
-        map.set(p.name.toLowerCase().trim(), {
-          id: p.id,
-          name: p.name,
-          price: p.price,
-          active: p.active,
-        });
-      });
-    }
-
-    return Array.from(map.values());
-  }, [products]);
+  // Opciones del buscador: SOLO los productos publicados en la web (activos y pausados).
+  // Si querés algo que no está publicado, lo escribís a mano en el campo.
+  const allAvailableProducts = useMemo(
+    () =>
+      (products || []).map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        active: p.active,
+      })),
+    [products]
+  );
 
   // Pestañas (Hojas de Excel): 'gastos' | 'precios' | 'resumen'
   const [activeSheet, setActiveSheet] = useState<'gastos' | 'precios' | 'resumen'>('gastos');
@@ -535,6 +529,62 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
     toast.success(`Proveedor "${trimmed}" agregado`);
   };
 
+  // Suma al stock de la web los productos de un pedido NUEVO.
+  // Busca el producto publicado (activo o pausado) y la variante por color.
+  // Si el producto estaba en 0 y ahora tiene stock, el backend lo vuelve a activar.
+  const addOrderStockToWeb = async (items: OrderProductItem[]) => {
+    if (!getToken || !products || products.length === 0) return;
+
+    const updatesBySku = new Map<string, number>();
+    const notMatched: string[] = [];
+
+    items.forEach((item) => {
+      // Se busca por nombre: el catálogo fijo de este archivo usa ids propios
+      // que podrían chocar con los de la web.
+      const product = products.find((p) => normalizeText(p.name) === normalizeText(item.name));
+      if (!product) return; // No está publicado en la web: no hay stock que sumar.
+
+      const variants = product.variants || [];
+      const color = item.color ? normalizeText(item.color) : '';
+      const variant = color
+        ? variants.find((v) => normalizeText(v.name) === color) ||
+          variants.find((v) => normalizeText(v.name).includes(color))
+        : variants.length === 1
+          ? variants[0]
+          : undefined;
+
+      if (!variant) {
+        notMatched.push(item.color ? `${item.name} (${item.color})` : item.name);
+        return;
+      }
+      updatesBySku.set(variant.sku, (updatesBySku.get(variant.sku) || 0) + item.quantity);
+    });
+
+    const updates: StockUpdateItem[] = Array.from(updatesBySku, ([sku, quantity]) => ({
+      sku,
+      quantity,
+    }));
+
+    if (updates.length > 0) {
+      try {
+        const result = await dispatch(bulkUpdateStock({ updates, getToken })).unwrap();
+        toast.success(`Stock de la web actualizado (${result.updated} variante/s)`);
+        dispatch(fetchAllProductsAdmin(getToken));
+      } catch {
+        toast.error('El pedido se guardó, pero no se pudo actualizar el stock de la web');
+      } finally {
+        dispatch(clearAdminMessages());
+      }
+    }
+
+    if (notMatched.length > 0) {
+      toast.error(
+        `No encontré el color en la web para: ${notMatched.join(', ')}. Sumá ese stock a mano.`,
+        { duration: 8000 }
+      );
+    }
+  };
+
   // Guardar o Actualizar Pedido
   const handleSaveOrder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -635,6 +685,7 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
     };
 
     setOrders([newOrder, ...orders]);
+    addOrderStockToWeb(validItems);
     setShowOrderModal(false);
     setOrderFormRef('');
     setIsAddingNewSupplier(false);
@@ -1310,6 +1361,18 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                 Compará el costo proveedor + extras con el precio actual en la web y los precios
                 sugeridos.
               </p>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (hasta $
+                  {PRICE_WARNING_MARGIN.toLocaleString('es-AR')} sobre el costo)
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Menor al costo
+                </span>
+              </div>
             </div>
 
             {/* Selector de margen (100% por defecto) */}
@@ -1430,9 +1493,25 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                           <td className="px-4 py-3 text-center">
                             {webProduct ? (
                               <div className="inline-flex flex-col items-center">
-                                <span className="font-mono text-sm font-black text-indigo-950">
-                                  ${webProduct.price.toLocaleString('es-AR')}
-                                </span>
+                                {(() => {
+                                  const light = getPriceLight(webProduct.price, realCost);
+                                  const st = PRICE_LIGHT_STYLES[light];
+                                  const diff = Math.round(webProduct.price - realCost);
+                                  return (
+                                    <div
+                                      className={`flex flex-col items-center rounded-lg border-2 px-2.5 py-1 ${st.box}`}
+                                      title={`Diferencia con el costo: ${formatDiff(diff)}`}
+                                    >
+                                      <span className="font-mono text-sm font-black">
+                                        ${webProduct.price.toLocaleString('es-AR')}
+                                      </span>
+                                      <span className="flex items-center gap-1 text-[10px] font-bold">
+                                        <span className={`h-2 w-2 rounded-full ${st.dot}`} />
+                                        {st.label} ({formatDiff(diff)})
+                                      </span>
+                                    </div>
+                                  );
+                                })()}
                                 <span
                                   className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                     webProduct.active
@@ -1447,11 +1526,6 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                                   />
                                   {webProduct.active ? 'Activo en web' : 'Pausado'}
                                 </span>
-                                {webProduct.price < realCost && (
-                                  <span className="mt-0.5 text-[9px] font-bold text-red-600">
-                                    ⚠️ Menor al costo
-                                  </span>
-                                )}
                               </div>
                             ) : (
                               <div className="text-center text-gray-400">
@@ -1805,6 +1879,8 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                               onChange={(e) => {
                                 const updated = [...orderFormItems];
                                 updated[index].name = e.target.value;
+                                // Si escribe a mano, deja de estar unido a un producto de la web.
+                                updated[index].productId = undefined;
                                 setOrderFormItems(updated);
                                 setActiveSearchIndex(index);
                               }}
@@ -1821,7 +1897,14 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                                   p.name.toLowerCase().includes(query)
                                 );
 
-                                if (matches.length === 0) return null;
+                                if (matches.length === 0) {
+                                  return (
+                                    <div className="absolute top-full right-0 left-0 z-40 mt-1 rounded-xl border border-gray-200 bg-white px-2.5 py-2 text-[11px] text-gray-500 shadow-lg">
+                                      No está publicado en la web. Se guarda igual como texto libre
+                                      (no suma stock).
+                                    </div>
+                                  );
+                                }
 
                                 return (
                                   <div className="absolute top-full right-0 left-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-300 bg-white p-1 shadow-2xl">
@@ -1975,20 +2058,6 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                     />
                   </div>
                 </div>
-              </div>
-
-              {/* Notas opcionales */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-gray-700">
-                  Notas o aclaraciones (Opcional)
-                </label>
-                <input
-                  type="text"
-                  value={orderFormNotes}
-                  onChange={(e) => setOrderFormNotes(e.target.value)}
-                  placeholder="Ej: Pagado por transferencia bancaria"
-                  className="w-full rounded-lg border border-gray-300 p-2 text-xs focus:border-[#D4AF37] focus:outline-none"
-                />
               </div>
 
               <div className="flex justify-end gap-3 border-t pt-4">
