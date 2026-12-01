@@ -47,6 +47,9 @@ jobs:
       - name: TypeScript
         run: pnpm run typecheck
       - name: Prisma (schema válido y formateado)
+        env:
+          # Solo valida el archivo: no se conecta a ninguna base.
+          DATABASE_URL: mysql://ci:ci@localhost:3306/ci
         run: |
           pnpm exec prisma validate
           pnpm exec prisma format --check
@@ -92,13 +95,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - if: github.event_name == 'pull_request'
-        name: Dependencias nuevas sin vulnerabilidades altas
-        uses: actions/dependency-review-action@v4
         with:
-          fail-on-severity: high
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      - name: Vulnerabilidades críticas en dependencias de producción
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - if: github.event_name == 'pull_request'
+        name: El PR no agrega vulnerabilidades altas o críticas
+        run: node scripts/ci/audit-diff.mjs "${{ github.event.pull_request.base.sha }}"
+      - name: Ninguna vulnerabilidad crítica en dependencias de producción
         run: pnpm audit --prod --audit-level=critical
