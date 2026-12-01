@@ -75,6 +75,33 @@ const normalizeText = (text: string) =>
     .trim();
 const SUPPLIERS_STORAGE_KEY = 'pm-admin-suppliers-v1';
 
+// Semáforo de precios (Hoja 2): si el precio de la web le gana al costo por
+// esta cantidad de pesos o menos, se marca en amarillo ("muy justo").
+const PRICE_WARNING_MARGIN = 2000;
+
+type PriceLight = 'red' | 'yellow' | 'green';
+const getPriceLight = (webPrice: number, realCost: number): PriceLight => {
+  const diff = webPrice - realCost;
+  if (diff < 0) return 'red';
+  if (diff <= PRICE_WARNING_MARGIN) return 'yellow';
+  return 'green';
+};
+const PRICE_LIGHT_STYLES: Record<PriceLight, { box: string; dot: string; label: string }> = {
+  red: { box: 'border-red-300 bg-red-50 text-red-800', dot: 'bg-red-500', label: 'Menor al costo' },
+  yellow: {
+    box: 'border-amber-300 bg-amber-50 text-amber-800',
+    dot: 'bg-amber-400',
+    label: 'Muy justo',
+  },
+  green: {
+    box: 'border-emerald-300 bg-emerald-50 text-emerald-800',
+    dot: 'bg-emerald-500',
+    label: 'Bien',
+  },
+};
+const formatDiff = (diff: number) =>
+  `${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toLocaleString('es-AR')}`;
+
 // Proveedores preestablecidos
 const DEFAULT_SUPPLIERS = ['Argentino al Límite', 'Aquiles Rosas', 'Ponele H'];
 
@@ -1334,6 +1361,18 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                 Compará el costo proveedor + extras con el precio actual en la web y los precios
                 sugeridos.
               </p>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (hasta $
+                  {PRICE_WARNING_MARGIN.toLocaleString('es-AR')} sobre el costo)
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Menor al costo
+                </span>
+              </div>
             </div>
 
             {/* Selector de margen (100% por defecto) */}
@@ -1454,9 +1493,25 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                           <td className="px-4 py-3 text-center">
                             {webProduct ? (
                               <div className="inline-flex flex-col items-center">
-                                <span className="font-mono text-sm font-black text-indigo-950">
-                                  ${webProduct.price.toLocaleString('es-AR')}
-                                </span>
+                                {(() => {
+                                  const light = getPriceLight(webProduct.price, realCost);
+                                  const st = PRICE_LIGHT_STYLES[light];
+                                  const diff = Math.round(webProduct.price - realCost);
+                                  return (
+                                    <div
+                                      className={`flex flex-col items-center rounded-lg border-2 px-2.5 py-1 ${st.box}`}
+                                      title={`Diferencia con el costo: ${formatDiff(diff)}`}
+                                    >
+                                      <span className="font-mono text-sm font-black">
+                                        ${webProduct.price.toLocaleString('es-AR')}
+                                      </span>
+                                      <span className="flex items-center gap-1 text-[10px] font-bold">
+                                        <span className={`h-2 w-2 rounded-full ${st.dot}`} />
+                                        {st.label} ({formatDiff(diff)})
+                                      </span>
+                                    </div>
+                                  );
+                                })()}
                                 <span
                                   className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                     webProduct.active
@@ -1471,11 +1526,6 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                                   />
                                   {webProduct.active ? 'Activo en web' : 'Pausado'}
                                 </span>
-                                {webProduct.price < realCost && (
-                                  <span className="mt-0.5 text-[9px] font-bold text-red-600">
-                                    ⚠️ Menor al costo
-                                  </span>
-                                )}
                               </div>
                             ) : (
                               <div className="text-center text-gray-400">
