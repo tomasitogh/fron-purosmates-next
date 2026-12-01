@@ -1,0 +1,38 @@
+name: Checklist del PR
+
+# Corre aparte del CI porque también se dispara al editar la descripción del PR
+# (para tildar la casilla). El nombre del job es un check obligatorio de la regla de main.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  base:
+    name: Cambios de base aplicados en producción
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Si cambia prisma/schema.prisma, la casilla tiene que estar tildada
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if git diff --quiet "$BASE" HEAD -- prisma/schema.prisma; then
+            echo "Este PR no cambia la base de datos."
+            exit 0
+          fi
+          echo "Este PR cambia prisma/schema.prisma."
+          if printf '%s' "$BODY" | grep -qiE '^\s*[-*] \[[xX]\] .*(ya (lo )?apliqu(e|é) en producci(o|ó)n|no requiere cambios en la base)'; then
+            echo "La casilla está tildada ✔"
+          else
+            echo "::error::Este PR cambia prisma/schema.prisma. La base es la misma que usa el backend: aplicá el cambio en producción (Railway) y tildá en la descripción del PR '- [x] ... ya lo apliqué en producción' (o, si el cambio no toca la base real, '- [x] ... no requiere cambios en la base' explicando por qué). Ver docs/FLUJO_DE_TRABAJO.md."
+            exit 1
+          fi

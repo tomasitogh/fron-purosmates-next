@@ -346,9 +346,9 @@ export default function MateGame() {
               {POUR_TARGET[step] && (
                 <Gauge
                   value={Math.min(snap.meter, 1)}
-                  band={POUR_TARGET[step]!}
+                  band={POUR_TARGET[step]}
                   label={`${Math.round(snap.meter * 100)}%`}
-                  over={snap.meter > POUR_TARGET[step]![1]}
+                  over={snap.meter > POUR_TARGET[step][1]}
                 />
               )}
               {step === 'wait' && (

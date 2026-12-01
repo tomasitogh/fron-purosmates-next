@@ -2,6 +2,18 @@
 
 This file provides guidance to AI coding assistants and developers when working with code in this frontend repository.
 
+## ⚠️ Workflow rules (read first)
+
+`main` is production: every merge deploys to Vercel. Full details: [docs/FLUJO_DE_TRABAJO.md](docs/FLUJO_DE_TRABAJO.md).
+
+- **Never push to `main`.** Work on a new branch from up-to-date `origin/main` (Luciana's sessions: `lulita/<topic>`), never on an old already-merged branch.
+- **Before pushing, run `pnpm run check` and `pnpm run build`** and fix what fails.
+- **Open a PR against `main`** filling `.github/pull_request_template.md`. Do not merge it yourself: the human merges once every check is green.
+- **Linter:** every rule in `eslint.config.mjs` is an error. Old violations are frozen in `eslint-suppressions.json`, which may only shrink: never regenerate it with `--suppress-all`, never relax a rule to make CI pass. New/edited code must comply (handle promises with `await`/`.catch`/`void`, no `any`, no `!`, no `console.log`). After fixing old violations run `pnpm run lint:prune`. A genuine false positive gets `// eslint-disable-next-line <rule> -- reason`.
+- **The build must work without the backend** (CI builds with no env vars): data fetching in pages must handle errors instead of throwing.
+- **Database:** Prisma is only for the frontend-owned tables (`admin_fcm_tokens`, `notification_log`). Store tables (products, orders, users) belong to the backend: use the API, never model them in `prisma/schema.prisma`. Any change to that file needs a manual change in production and the PR checkbox.
+- **Tests:** business rules (cart, checkout, prices, stock) come with a test in `tests/`.
+
 ## Project Overview
 
 This is a Next.js 16 e-commerce application for **"Puros Mates"** - an online store selling Argentine artisanal mates. The frontend is built with Next.js App Router, TypeScript, and Tailwind CSS. It communicates with a Spring Boot backend API typically running on `http://localhost:8080`.
@@ -20,6 +32,9 @@ npm start
 
 # Run linter
 npm run lint
+
+# Everything CI checks (lint, format, types, tests, repo hygiene)
+pnpm run check
 ```
 
 ### Backend Connection
