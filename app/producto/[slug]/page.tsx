@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import ProductPageClient from './ProductPageClient';
 import { getBaseUrl } from '@/lib/site';
+import { formatPrice, getPublicPrice, productHasStock } from '@/lib/stock';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -115,7 +116,7 @@ function ProductJsonLd({ product, slug }: { product: any; slug: string }) {
     .map((img: any) => (img.url?.startsWith('http') ? img.url : `${baseUrl}${img.url}`))
     .filter(Boolean);
 
-  const stock = product.totalStock ?? product.stock ?? 0;
+  const publicPrice = getPublicPrice(product);
   const description = cleanDescription(product.description || `${product.name} - Puros Mates`, 300);
 
   const jsonLd = {
@@ -131,18 +132,22 @@ function ProductJsonLd({ product, slug }: { product: any; slug: string }) {
       name: product.brand || 'Puros Mates',
     },
     category: product.category?.description || 'Mates',
-    offers: {
-      '@type': 'Offer',
-      url: `${baseUrl}/producto/${slug}`,
-      priceCurrency: 'ARS',
-      price: product.price != null ? String(product.price) : undefined,
-      itemCondition: 'https://schema.org/NewCondition',
-      availability: stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      seller: {
-        '@type': 'Organization',
-        name: 'Puros Mates',
-      },
-    },
+    // Sin stock no publicamos la oferta: Google mostraría un precio que puede estar viejo.
+    offers:
+      publicPrice === null
+        ? undefined
+        : {
+            '@type': 'Offer',
+            url: `${baseUrl}/producto/${slug}`,
+            priceCurrency: 'ARS',
+            price: String(publicPrice),
+            itemCondition: 'https://schema.org/NewCondition',
+            availability: 'https://schema.org/InStock',
+            seller: {
+              '@type': 'Organization',
+              name: 'Puros Mates',
+            },
+          },
   };
 
   return (
@@ -196,6 +201,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const slug = resolvedParams.slug;
+  // Sin stock no se muestra el precio: puede haber quedado viejo.
+  const publicPrice = getPublicPrice(product);
   const mainImage = product.images?.[0];
   const mainImageAlt = `${product.name}${product.category?.description ? ` - ${product.category.description}` : ''} | Puros Mates`;
 
@@ -263,13 +270,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </p>
             )}
 
-            <div className="mt-6">
-              <span className="text-4xl font-black text-[#254642]">
-                ${product.price?.toLocaleString('es-AR')}
-              </span>
-            </div>
+            {publicPrice !== null && (
+              <div className="mt-6">
+                <span className="text-4xl font-black text-[#254642]">
+                  {formatPrice(publicPrice)}
+                </span>
+              </div>
+            )}
 
-            {(product.totalStock ?? product.stock) > 0 ? (
+            {productHasStock(product) ? (
               <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
                 En stock
