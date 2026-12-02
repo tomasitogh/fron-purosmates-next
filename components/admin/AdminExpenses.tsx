@@ -25,7 +25,12 @@ import { AppDispatch, RootState } from '@/redux/store';
 import { fetchAllProductsAdmin, fetchProducts, Product } from '@/redux/productSlice';
 import { bulkUpdateStock, clearAdminMessages, StockUpdateItem } from '@/redux/adminSlice';
 import { TokenGetter } from '@/lib/apiClient';
-import { getPriceLight, minHealthyMarginPercent, type PriceLight } from '@/lib/priceLight';
+import {
+  getPriceLight,
+  GREEN_FROM_PERCENT,
+  YELLOW_FROM_PERCENT,
+  type PriceLight,
+} from '@/lib/priceLight';
 
 // Modelos de datos
 export interface OrderProductItem {
@@ -81,7 +86,7 @@ const PRICE_LIGHT_STYLES: Record<PriceLight, { box: string; dot: string; label: 
   red: {
     box: 'border-red-300 bg-red-50 text-red-800',
     dot: 'bg-red-500',
-    label: 'Igual o menor al costo',
+    label: 'Muy bajo',
   },
   yellow: {
     box: 'border-amber-300 bg-amber-50 text-amber-800',
@@ -1358,15 +1363,16 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien (gana más de +
-                  {minHealthyMarginPercent(marginPercent)}% sobre el costo)
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien (gana +
+                  {GREEN_FROM_PERCENT}% o más sobre el costo)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (gana hasta +
-                  {minHealthyMarginPercent(marginPercent)}% sobre el costo)
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (gana de +
+                  {YELLOW_FROM_PERCENT}% a +{GREEN_FROM_PERCENT - 1}%)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Igual o menor al costo
+                  <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Muy bajo (gana menos de +
+                  {YELLOW_FROM_PERCENT}% o no cubre el costo)
                 </span>
               </div>
             </div>
@@ -1490,11 +1496,7 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                             {webProduct ? (
                               <div className="inline-flex flex-col items-center">
                                 {(() => {
-                                  const light = getPriceLight(
-                                    webProduct.price,
-                                    realCost,
-                                    marginPercent
-                                  );
+                                  const light = getPriceLight(webProduct.price, realCost);
                                   const st = PRICE_LIGHT_STYLES[light];
                                   const diff = Math.round(webProduct.price - realCost);
                                   return (

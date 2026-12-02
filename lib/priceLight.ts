@@ -1,33 +1,28 @@
 /**
  * Semáforo de precios de la Hoja 2 (Admin → Gastos → Precios recomendados).
  *
- * Compara el precio actual en la web con el costo real (proveedor + extras):
- * - rojo ("Igual o menor al costo"): el precio no le gana nada al costo.
- * - amarillo ("Muy justo"): le gana al costo hasta la mitad del margen elegido en
- *   la hoja, inclusive (con 100% de margen, hasta +50% sobre el costo).
- * - verde ("Bien"): le gana más de la mitad del margen elegido.
+ * Compara el precio actual en la web con el costo real (proveedor + extras),
+ * según cuánto le gana en % sobre el costo:
+ * - verde ("Bien"): +100% o más (el precio es el doble del costo o más).
+ * - amarillo ("Muy justo"): de +25% a menos de +100%.
+ * - rojo ("Muy bajo"): menos de +25%, incluido igual o menor al costo.
  *
- * Ejemplo con costo $20.000 y margen 100%: $20.000 rojo, $30.000 amarillo,
- * $30.100 verde.
+ * Ejemplo con costo $20.000: $20.000 y $24.900 rojo, $25.000 y $39.900 amarillo,
+ * $40.000 o más verde.
  *
- * Antes el amarillo era un monto fijo ($2.000 sobre el costo): con mates de
- * $15.000-$30.000 casi cualquier precio daba verde aunque ganara muy poco.
+ * Los cortes son fijos: no dependen del margen que se elige en la hoja para los
+ * precios sugeridos.
  */
 export type PriceLight = 'red' | 'yellow' | 'green';
 
-/** Hasta este margen (en % sobre el costo, inclusive) un precio es "Muy justo". */
-export function minHealthyMarginPercent(targetMarginPercent: number): number {
-  const target = Number.isFinite(targetMarginPercent) ? Math.max(0, targetMarginPercent) : 0;
-  return target / 2;
-}
+/** Desde este % de ganancia sobre el costo, el precio es verde. */
+export const GREEN_FROM_PERCENT = 100;
+/** Desde este % de ganancia sobre el costo (y hasta el verde), el precio es amarillo. */
+export const YELLOW_FROM_PERCENT = 25;
 
-export function getPriceLight(
-  webPrice: number,
-  realCost: number,
-  targetMarginPercent: number
-): PriceLight {
+export function getPriceLight(webPrice: number, realCost: number): PriceLight {
   if (webPrice <= realCost) return 'red';
-  const maxTightPrice = realCost * (1 + minHealthyMarginPercent(targetMarginPercent) / 100);
-  if (webPrice <= maxTightPrice) return 'yellow';
-  return 'green';
+  if (webPrice >= realCost * (1 + GREEN_FROM_PERCENT / 100)) return 'green';
+  if (webPrice >= realCost * (1 + YELLOW_FROM_PERCENT / 100)) return 'yellow';
+  return 'red';
 }

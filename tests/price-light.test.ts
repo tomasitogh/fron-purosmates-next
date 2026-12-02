@@ -1,37 +1,32 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPriceLight, minHealthyMarginPercent } from '../lib/priceLight.ts';
+import { getPriceLight } from '../lib/priceLight.ts';
 
-// Ejemplo acordado: costo $20.000 y margen 100% (corte en +50%).
+// Costo $20.000: verde desde +100% ($40.000), amarillo de +25% ($25.000) a +99%.
 void describe('semáforo de precios (Hoja 2)', () => {
-  void it('rojo si el precio es igual o menor al costo', () => {
-    assert.equal(getPriceLight(18000, 20000, 100), 'red');
-    assert.equal(getPriceLight(20000, 20000, 100), 'red');
+  void it('rojo si es igual o menor al costo', () => {
+    assert.equal(getPriceLight(18000, 20000), 'red');
+    assert.equal(getPriceLight(20000, 20000), 'red');
   });
 
-  void it('amarillo si gana algo hasta la mitad del margen, inclusive', () => {
-    assert.equal(getPriceLight(20100, 20000, 100), 'yellow');
-    // +$5.000 sobre $20.000 (25%): antes daba verde por superar los $2.000 fijos.
-    assert.equal(getPriceLight(25000, 20000, 100), 'yellow');
-    assert.equal(getPriceLight(29900, 20000, 100), 'yellow');
-    assert.equal(getPriceLight(30000, 20000, 100), 'yellow');
+  void it('rojo si gana menos de +25%', () => {
+    assert.equal(getPriceLight(22000, 20000), 'red');
+    assert.equal(getPriceLight(24900, 20000), 'red');
   });
 
-  void it('verde si gana más de la mitad del margen', () => {
-    assert.equal(getPriceLight(30100, 20000, 100), 'green');
-    assert.equal(getPriceLight(40000, 20000, 100), 'green');
+  void it('amarillo de +25% a +99%', () => {
+    assert.equal(getPriceLight(25000, 20000), 'yellow');
+    assert.equal(getPriceLight(30000, 20000), 'yellow');
+    assert.equal(getPriceLight(39800, 20000), 'yellow');
   });
 
-  void it('el corte sigue al margen elegido en la hoja', () => {
-    assert.equal(minHealthyMarginPercent(60), 30);
-    assert.equal(getPriceLight(26000, 20000, 60), 'yellow');
-    assert.equal(getPriceLight(26100, 20000, 60), 'green');
+  void it('verde desde +100%', () => {
+    assert.equal(getPriceLight(40000, 20000), 'green');
+    assert.equal(getPriceLight(50000, 20000), 'green');
   });
 
-  void it('un margen inválido no rompe el semáforo', () => {
-    assert.equal(minHealthyMarginPercent(Number.NaN), 0);
-    assert.equal(minHealthyMarginPercent(-10), 0);
-    assert.equal(getPriceLight(20000, 20000, Number.NaN), 'red');
-    assert.equal(getPriceLight(20100, 20000, Number.NaN), 'green');
+  void it('funciona con costos con decimales (prorrateo de envío y packaging)', () => {
+    assert.equal(getPriceLight(37000.5, 18500.25), 'green');
+    assert.equal(getPriceLight(37000, 18500.25), 'yellow');
   });
 });
