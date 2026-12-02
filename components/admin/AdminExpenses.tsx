@@ -25,6 +25,7 @@ import { AppDispatch, RootState } from '@/redux/store';
 import { fetchAllProductsAdmin, fetchProducts, Product } from '@/redux/productSlice';
 import { bulkUpdateStock, clearAdminMessages, StockUpdateItem } from '@/redux/adminSlice';
 import { TokenGetter } from '@/lib/apiClient';
+import { getPriceLight, minHealthyMarginPercent, type PriceLight } from '@/lib/priceLight';
 
 // Modelos de datos
 export interface OrderProductItem {
@@ -75,17 +76,7 @@ const normalizeText = (text: string) =>
     .trim();
 const SUPPLIERS_STORAGE_KEY = 'pm-admin-suppliers-v1';
 
-// Semáforo de precios (Hoja 2): si el precio de la web le gana al costo por
-// esta cantidad de pesos o menos, se marca en amarillo ("muy justo").
-const PRICE_WARNING_MARGIN = 2000;
-
-type PriceLight = 'red' | 'yellow' | 'green';
-const getPriceLight = (webPrice: number, realCost: number): PriceLight => {
-  const diff = webPrice - realCost;
-  if (diff < 0) return 'red';
-  if (diff <= PRICE_WARNING_MARGIN) return 'yellow';
-  return 'green';
-};
+// Semáforo de precios (Hoja 2): la regla vive en lib/priceLight.ts.
 const PRICE_LIGHT_STYLES: Record<PriceLight, { box: string; dot: string; label: string }> = {
   red: { box: 'border-red-300 bg-red-50 text-red-800', dot: 'bg-red-500', label: 'Menor al costo' },
   yellow: {
@@ -1363,11 +1354,12 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien (gana +
+                  {minHealthyMarginPercent(marginPercent)}% o más sobre el costo)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (hasta $
-                  {PRICE_WARNING_MARGIN.toLocaleString('es-AR')} sobre el costo)
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (cubre el
+                  costo pero gana menos de +{minHealthyMarginPercent(marginPercent)}%)
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Menor al costo
@@ -1494,7 +1486,11 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                             {webProduct ? (
                               <div className="inline-flex flex-col items-center">
                                 {(() => {
-                                  const light = getPriceLight(webProduct.price, realCost);
+                                  const light = getPriceLight(
+                                    webProduct.price,
+                                    realCost,
+                                    marginPercent
+                                  );
                                   const st = PRICE_LIGHT_STYLES[light];
                                   const diff = Math.round(webProduct.price - realCost);
                                   return (
@@ -1507,7 +1503,10 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
                                       </span>
                                       <span className="flex items-center gap-1 text-[10px] font-bold">
                                         <span className={`h-2 w-2 rounded-full ${st.dot}`} />
-                                        {st.label} ({formatDiff(diff)})
+                                        {st.label} ({formatDiff(diff)}
+                                        {realCost > 0 &&
+                                          ` · ${diff >= 0 ? '+' : ''}${Math.round((diff / realCost) * 100)}%`}
+                                        )
                                       </span>
                                     </div>
                                   );
