@@ -78,7 +78,11 @@ const SUPPLIERS_STORAGE_KEY = 'pm-admin-suppliers-v1';
 
 // Semáforo de precios (Hoja 2): la regla vive en lib/priceLight.ts.
 const PRICE_LIGHT_STYLES: Record<PriceLight, { box: string; dot: string; label: string }> = {
-  red: { box: 'border-red-300 bg-red-50 text-red-800', dot: 'bg-red-500', label: 'Menor al costo' },
+  red: {
+    box: 'border-red-300 bg-red-50 text-red-800',
+    dot: 'bg-red-500',
+    label: 'Igual o menor al costo',
+  },
   yellow: {
     box: 'border-amber-300 bg-amber-50 text-amber-800',
     dot: 'bg-amber-400',
@@ -1354,15 +1358,15 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien (gana +
-                  {minHealthyMarginPercent(marginPercent)}% o más sobre el costo)
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Bien (gana más de +
+                  {minHealthyMarginPercent(marginPercent)}% sobre el costo)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (cubre el
-                  costo pero gana menos de +{minHealthyMarginPercent(marginPercent)}%)
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Muy justo (gana hasta +
+                  {minHealthyMarginPercent(marginPercent)}% sobre el costo)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Menor al costo
+                  <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Igual o menor al costo
                 </span>
               </div>
             </div>
