@@ -27,7 +27,9 @@ import {
   TEXT_RADIUS,
   VIROLA_LINE_ARC_PATH,
   ringTextPathData,
+  ringTextPathDataInverted,
   shapePoints,
+  virolaTextNodeRotation,
 } from './constants';
 import type { DesignElement, ShapeElement } from './types';
 
@@ -65,6 +67,7 @@ function clipToRing(ctx: Konva.Context) {
 }
 
 const RING_TEXT_PATH = ringTextPathData(TEXT_RADIUS);
+const RING_TEXT_PATH_INVERTED = ringTextPathDataInverted(TEXT_RADIUS);
 
 interface VirolaTextElementProps {
   element: Extract<DesignElement, { type: 'text' }>;
@@ -92,10 +95,11 @@ function VirolaTextElement({
     if (tw > 0) {
       setTextWidth(tw);
     }
-  }, [fontsReady, element.text, element.fontFamily, element.fontSize]);
+  }, [fontsReady, element.text, element.fontFamily, element.fontSize, element.flipped]);
 
   // Ángulo en grados que abarca la mitad del texto a lo largo del radio
   const halfAngle = textWidth > 0 ? ((textWidth / TEXT_RADIUS) * 180) / Math.PI / 2 : 0;
+  const flipped = element.flipped === true;
 
   const handleDragStart = (e: KonvaEventObject<DragEvent>) => {
     const node = e.target;
@@ -115,7 +119,7 @@ function VirolaTextElement({
     const nextRotation = norm360(pointerAngle - textGrabOffsetRef.current);
     if (nextRotation === norm360((element.angle ?? 0) + element.rotation)) return;
 
-    node.rotation(nextRotation - halfAngle);
+    node.rotation(virolaTextNodeRotation(nextRotation, halfAngle, flipped));
     onUpdateElement(element.id, { angle: norm360(nextRotation - element.rotation) });
   };
 
@@ -128,13 +132,13 @@ function VirolaTextElement({
       ref={textRef}
       id={element.id}
       draggable
-      data={RING_TEXT_PATH}
+      data={flipped ? RING_TEXT_PATH_INVERTED : RING_TEXT_PATH}
       text={element.text}
       fontFamily={element.fontFamily}
       fontSize={element.fontSize}
       fill={ENGRAVE_COLOR}
       textBaseline="middle"
-      rotation={(element.angle ?? 0) + element.rotation - halfAngle}
+      rotation={virolaTextNodeRotation((element.angle ?? 0) + element.rotation, halfAngle, flipped)}
       offsetX={0}
       offsetY={0}
       onClick={() => onSelect(element.id)}

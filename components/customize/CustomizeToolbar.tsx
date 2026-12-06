@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import {
   Check,
+  ArrowDownUp,
   Download,
   Heart,
   ImagePlus,
@@ -27,13 +28,15 @@ export interface SelectedElementPatch {
   strokeWidth?: number;
   x?: number;
   y?: number;
+  flipped?: boolean;
 }
 
 interface CustomizeToolbarProps {
   surface?: CustomizeSurface;
   selectedElement: DesignElement | null;
   uploading: boolean;
-  onAddText: (text: string) => void;
+  /** `flipped`: solo virola, agrega el texto invertido (mirando hacia el centro) */
+  onAddText: (text: string, flipped: boolean) => void;
   onAddShape: (shape: ShapeKind) => void;
   onUploadImage: (file: File) => void;
   onUpdateSelected: (patch: SelectedElementPatch) => void;
@@ -75,6 +78,15 @@ export default function CustomizeToolbar({
 }: CustomizeToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [newText, setNewText] = useState('');
+  const [newTextFlipped, setNewTextFlipped] = useState(false);
+  const isVirola = surface === 'virola';
+
+  const submitNewText = () => {
+    const text = newText.trim();
+    if (!text) return;
+    onAddText(text, isVirola && newTextFlipped);
+    setNewText('');
+  };
 
   const editingText = selectedElement?.type === 'text' ? selectedElement : null;
   const editingTransform =
@@ -182,6 +194,13 @@ export default function CustomizeToolbar({
                     className="mt-1 w-full accent-stone-800"
                   />
                 </label>
+
+                {isVirola && (
+                  <FlipTextToggle
+                    flipped={editingText.flipped === true}
+                    onToggle={() => onUpdateSelected({ flipped: editingText.flipped !== true })}
+                  />
+                )}
 
                 {surface === 'leather' || surface === 'criollo' ? (
                   <label className="block text-xs font-medium text-stone-500">
@@ -314,25 +333,23 @@ export default function CustomizeToolbar({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
-                    if (newText.trim()) {
-                      onAddText(newText.trim());
-                      setNewText('');
-                    }
+                    submitNewText();
                   }
                 }}
                 maxLength={40}
                 className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm transition focus:border-[#254642] focus:ring-1 focus:ring-[#254642] focus:outline-none"
                 placeholder="Escribí tu texto"
               />
+              {isVirola && (
+                <FlipTextToggle
+                  flipped={newTextFlipped}
+                  onToggle={() => setNewTextFlipped((v) => !v)}
+                />
+              )}
               {newText.trim().length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (newText.trim()) {
-                      onAddText(newText.trim());
-                      setNewText('');
-                    }
-                  }}
+                  onClick={submitNewText}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#254642] p-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1a3330] active:scale-[0.99]"
                 >
                   <Type size={16} />
@@ -408,5 +425,48 @@ export default function CustomizeToolbar({
         )}
       </div>
     </aside>
+  );
+}
+
+/**
+ * Interruptor "Invertir texto" (solo virola). Apagado: las letras miran hacia
+ * afuera (se lee derecho arriba del anillo). Prendido: miran hacia el centro
+ * (se lee derecho abajo del anillo).
+ */
+function FlipTextToggle({ flipped, onToggle }: { flipped: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={flipped}
+      onClick={onToggle}
+      className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left text-xs transition active:scale-[0.99] ${
+        flipped
+          ? 'border-stone-800 bg-stone-800 text-white'
+          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+      }`}
+    >
+      <ArrowDownUp size={16} className="shrink-0" />
+      <span className="flex-1">
+        <span className="block font-semibold">Invertir texto</span>
+        <span className={`block ${flipped ? 'text-stone-300' : 'text-stone-400'}`}>
+          {flipped
+            ? 'Las letras miran al centro: se lee derecho abajo'
+            : 'Las letras miran hacia afuera: se lee derecho arriba'}
+        </span>
+      </span>
+      <span
+        aria-hidden="true"
+        className={`relative h-5 w-9 shrink-0 rounded-full transition ${
+          flipped ? 'bg-white/30' : 'bg-stone-200'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${
+            flipped ? 'left-[18px]' : 'left-0.5'
+          }`}
+        />
+      </span>
+    </button>
   );
 }

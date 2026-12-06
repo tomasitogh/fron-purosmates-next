@@ -104,14 +104,17 @@ export default function CustomizerShell() {
     );
   };
 
-  const handleAddText = (text: string) => {
+  const handleAddText = (text: string, flipped = false) => {
+    const isFlipped = surface === 'virola' && flipped;
     const el: DesignElement = {
       id: nextId(),
       type: 'text',
       text,
       fontFamily: DEFAULT_FONT_FAMILY,
       fontSize: surface === 'virola' ? 22 : 24,
-      angle: 0,
+      // El texto invertido se lee derecho abajo: arranca a las 6 hs (180°)
+      angle: isFlipped ? 180 : 0,
+      ...(isFlipped ? { flipped: true } : {}),
       rotation: 0,
       x: surface === 'criollo' ? 0 : surface === 'leather' ? -120 : 0,
       y: surface === 'criollo' ? -20 : surface === 'leather' ? 0 : TEXT_RADIUS,

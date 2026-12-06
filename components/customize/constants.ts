@@ -46,6 +46,54 @@ export function ringTextPathData(radius: number): string {
   return `M 0 ${-radius} A ${radius} ${radius} 0 1 1 0 ${radius} A ${radius} ${radius} 0 1 1 0 ${-radius}`;
 }
 
+/**
+ * Igual que `ringTextPathData` pero para texto INVERTIDO: arranca abajo y
+ * recorre la circunferencia en sentido ANTI-horario. Así el texto también
+ * fluye hacia la derecha pero los glifos "miran" hacia el centro del anillo,
+ * y en la parte de abajo de la virola se lee derecho (no cabeza abajo).
+ */
+export function ringTextPathDataInverted(radius: number): string {
+  return `M 0 ${radius} A ${radius} ${radius} 0 1 0 0 ${-radius} A ${radius} ${radius} 0 1 0 0 ${radius}`;
+}
+
+/**
+ * Rotación (grados) que hay que aplicarle al <TextPath> de Konva para que el
+ * centro del texto quede en `centerDeg` (0° = arriba, horario).
+ *
+ * - Normal: el path arranca arriba (0°) y avanza horario → se retrocede medio
+ *   texto (`- halfAngleDeg`).
+ * - Invertido: el path arranca abajo (180°) y avanza ANTI-horario → se resta
+ *   180° y se adelanta medio texto (`+ halfAngleDeg`).
+ */
+export function virolaTextNodeRotation(
+  centerDeg: number,
+  halfAngleDeg: number,
+  flipped = false
+): number {
+  return flipped ? centerDeg - 180 + halfAngleDeg : centerDeg - halfAngleDeg;
+}
+
+/**
+ * Paths de la circunferencia guía del SVG exportado. Se usan con
+ * startOffset="50%" + text-anchor="middle", así que el 50% del recorrido tiene
+ * que caer en el punto donde se centra el texto antes de rotar el grupo:
+ * - Normal: arranca abajo, horario → el 50% cae ARRIBA (0°).
+ * - Invertido: arranca arriba, anti-horario → el 50% cae ABAJO (180°).
+ */
+export function svgTextCirclePathData(radius: number, flipped = false): string {
+  return flipped
+    ? `M 0 ${-radius} A ${radius} ${radius} 0 1 0 0 ${radius} A ${radius} ${radius} 0 1 0 0 ${-radius}`
+    : `M 0 ${radius} A ${radius} ${radius} 0 1 1 0 ${-radius} A ${radius} ${radius} 0 1 1 0 ${radius}`;
+}
+
+/**
+ * Rotación del grupo <g> que envuelve un texto de virola en el SVG exportado.
+ * El texto invertido ya queda centrado abajo (180°), por eso se le resta 180.
+ */
+export function svgVirolaTextRotation(centerDeg: number, flipped = false): number {
+  return flipped ? centerDeg - 180 : centerDeg;
+}
+
 /** Las 10 tipografías disponibles para el grabado (Google Fonts) */
 export const AVAILABLE_FONTS = [
   { family: 'Bebas Neue', label: 'Bebas Neue' },
