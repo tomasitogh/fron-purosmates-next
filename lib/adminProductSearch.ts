@@ -61,3 +61,52 @@ export function searchProductsGrouped<T extends SearchableProduct>(
       .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })),
   })).filter((g) => g.products.length > 0);
 }
+
+export interface SearchableVariant {
+  id: number;
+  name: string;
+  stock: number;
+  active: boolean;
+}
+
+export interface VariantOption<P, V> {
+  product: P;
+  variant: V;
+}
+
+export interface VariantSearchGroup<P, V> {
+  group: ProductGroup;
+  options: VariantOption<P, V>[];
+}
+
+/**
+ * Igual que `searchProductsGrouped`, pero devuelve una opción por variante activa,
+ * para elegir producto y variante de un solo toque. También busca por el nombre de
+ * la variante: "camionero negro" muestra solo la variante Negro del Camionero.
+ */
+export function searchVariantOptions<
+  P extends SearchableProduct & { variants?: SearchableVariant[] | null },
+>(
+  products: readonly P[],
+  query: string
+): VariantSearchGroup<P, NonNullable<P['variants']>[number]>[] {
+  const words = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+  const matchesAll = (text: string) => {
+    const haystack = normalizeSearchText(text);
+    return words.every((w) => haystack.includes(w));
+  };
+
+  return PRODUCT_GROUPS.map((group) => ({
+    group,
+    options: products
+      .filter((p) => productGroup(p) === group)
+      .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+      .flatMap((product) => {
+        const productText = `${product.name} ${product.category?.description ?? ''}`;
+        return (product.variants ?? [])
+          .filter((v) => v.active)
+          .filter((v) => matchesAll(`${productText} ${v.name}`))
+          .map((variant) => ({ product, variant }));
+      }),
+  })).filter((g) => g.options.length > 0);
+}

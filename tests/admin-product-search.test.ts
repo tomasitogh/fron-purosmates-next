@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { productGroup, searchProductsGrouped } from '../lib/adminProductSearch.ts';
+import {
+  productGroup,
+  searchProductsGrouped,
+  searchVariantOptions,
+} from '../lib/adminProductSearch.ts';
 
 const products = [
   { id: 1, name: 'Yerbera de Cuero', category: { description: 'Accesorios' } },
@@ -48,5 +52,49 @@ void describe('buscador de productos del pedido manual', () => {
       productGroup({ id: 9, name: 'Cepillo', category: { description: 'Accesorios para mate' } }),
       'Accesorios'
     );
+  });
+});
+
+void describe('opciones por variante del pedido manual', () => {
+  const v = (id: number, name: string, stock: number, active = true) => ({
+    id,
+    name,
+    stock,
+    active,
+  });
+  const withVariants = [
+    {
+      id: 1,
+      name: 'Mate Camionero',
+      category: { description: 'Mates' },
+      variants: [v(11, 'Negro', 2), v(12, 'Marrón', 0), v(13, 'Suela', 4, false)],
+    },
+    {
+      id: 2,
+      name: 'Bombilla Pinza',
+      category: { description: 'Bombillas' },
+      variants: [v(21, 'Única', 5)],
+    },
+  ];
+  const labels = (q: string) =>
+    searchVariantOptions(withVariants, q).flatMap((g) =>
+      g.options.map((o) => `${o.product.name}/${o.variant.name}`)
+    );
+
+  void it('una opción por variante activa, en orden de grupos', () => {
+    assert.deepEqual(labels(''), [
+      'Mate Camionero/Negro',
+      'Mate Camionero/Marrón',
+      'Bombilla Pinza/Única',
+    ]);
+  });
+
+  void it('"bom" trae las bombillas', () => {
+    assert.deepEqual(labels('bom'), ['Bombilla Pinza/Única']);
+  });
+
+  void it('busca también por el nombre de la variante', () => {
+    assert.deepEqual(labels('camionero marron'), ['Mate Camionero/Marrón']);
+    assert.deepEqual(labels('negro'), ['Mate Camionero/Negro']);
   });
 });
