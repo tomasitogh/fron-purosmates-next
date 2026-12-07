@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import ProductImagePreview from './ProductImagePreview';
 import FavoriteButton from './FavoriteButton';
 import { AppDispatch } from '@/redux/store';
+import { formatPrice, getPublicPrice } from '@/lib/stock';
 
 // --- F1: tipos extendidos ---
 export interface Product {
@@ -104,6 +105,8 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
   }, [selectedVariant?.imageUrl, selectedVariant?.id, product.images]);
 
   const canAddToCart = !!selectedVariant && selectedVariant.stock > 0;
+  // Sin stock no se muestra el precio: puede haber quedado viejo.
+  const publicPrice = getPublicPrice(product);
 
   const handleAddToCart = async () => {
     if (!selectedVariant) {
@@ -359,16 +362,18 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
               ) : null}
 
               <div className="mt-8 border-t border-gray-100 pt-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="mb-1 text-sm text-gray-500">Precio</p>
-                    <span className="text-4xl font-black text-[#254642]">
-                      ${product.price?.toLocaleString('es-AR')}
-                    </span>
+                {publicPrice !== null && (
+                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="mb-1 text-sm text-gray-500">Precio</p>
+                      <span className="text-4xl font-black text-[#254642]">
+                        {formatPrice(publicPrice)}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                {/* Customization Checkbox - Only if product is customizable */}
-                {product.isCustomizable && (
+                )}
+                {/* Customization Checkbox - Only if product is customizable and has stock */}
+                {product.isCustomizable && publicPrice !== null && (
                   <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50 p-4">
                     <div className="flex items-center space-x-3">
                       <input
@@ -396,26 +401,29 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
                   </div>
                 )}
 
-                <div className="mt-4 flex items-center justify-between text-xl font-bold text-gray-900">
-                  <span>Total:</span>
-                  <span>
-                    $
-                    {(
-                      product.price + (wantsCustomization ? product.customizationCost || 0 : 0)
-                    ).toLocaleString('es-AR')}
-                  </span>
-                </div>
+                {publicPrice !== null && (
+                  <div className="mt-4 flex items-center justify-between text-xl font-bold text-gray-900">
+                    <span>Total:</span>
+                    <span>
+                      {formatPrice(
+                        publicPrice + (wantsCustomization ? product.customizationCost || 0 : 0)
+                      )}
+                    </span>
+                  </div>
+                )}
 
                 <button
                   onClick={handleAddToCart}
                   disabled={!canAddToCart}
                   className="mt-4 w-full rounded-lg bg-[#254642] py-3 font-semibold text-white shadow-lg transition hover:bg-[#254642]/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:shadow-none"
                 >
-                  {!selectedVariant
-                    ? 'No hay variantes disponibles'
-                    : !canAddToCart
-                      ? 'Sin stock'
-                      : 'Agregar al Carrito'}
+                  {publicPrice === null && !canAddToCart
+                    ? 'Sin stock'
+                    : !selectedVariant
+                      ? 'No hay variantes disponibles'
+                      : !canAddToCart
+                        ? 'Sin stock'
+                        : 'Agregar al Carrito'}
                 </button>
               </div>
             </div>

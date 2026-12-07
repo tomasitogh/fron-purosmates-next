@@ -12,6 +12,16 @@ import {
   Order,
 } from '@/redux/adminSlice';
 import { fetchAllProductsAdmin } from '@/redux/productSlice';
+import ProductSearchSelect from './ProductSearchSelect';
+import {
+  addOneUnit,
+  itemsTotal,
+  itemUnitPrice,
+  setCustomization,
+  setQuantity,
+  type ManualItemRow,
+} from '@/lib/manualOrderItems';
+import type { Product, ProductVariant } from '@/redux/productSlice';
 
 interface ExtendedOrder extends Order {
   shippingPreference?: string;
@@ -31,7 +41,6 @@ import {
   X,
   ShoppingBag,
   PlusCircle,
-  Plus,
   Trash,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -57,20 +66,6 @@ const PAYMENT_STATUS_LABELS: Record<string, { label: string; color: string }> = 
 const ORDER_STATUSES = ['ALL', 'PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 
 const ORDERS_PAGE_SIZE = 10;
-
-interface ManualItemRow {
-  productId: number;
-  productName: string;
-  variantId: number;
-  variantName: string;
-  variantSku?: string;
-  variantStock: number;
-  unitPrice: number;
-  quantity: number;
-  hasCustomization: boolean;
-  customizationCost: number;
-  imageUrl?: string;
-}
 
 interface AdminOrdersProps {
   getToken: TokenGetter;
@@ -117,97 +112,41 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
   });
 
   const [manualItems, setManualItems] = useState<ManualItemRow[]>([]);
-  const [selectedProductId, setSelectedProductId] = useState<number | ''>('');
-  const [selectedVariantId, setSelectedVariantId] = useState<number | ''>('');
-  const [selectedQty, setSelectedQty] = useState<number>(1);
-  const [selectedCustomization, setSelectedCustomization] = useState<boolean>(false);
-
-  const selectedProduct = products.find((p) => p.id === Number(selectedProductId));
-  const activeVariants = selectedProduct?.variants?.filter((v) => v.active) || [];
-  const selectedVariant = activeVariants.find((v) => v.id === Number(selectedVariantId));
-
-  const handleProductChange = (productId: number | '') => {
-    setSelectedProductId(productId);
-    if (!productId) {
-      setSelectedVariantId('');
+  // Elegir un producto en el buscador lo suma directo al pedido (1 unidad).
+  const handlePickProduct = (product: Product, variant: ProductVariant) => {
+    const result = addOneUnit(manualItems, {
+      productId: product.id,
+      productName: product.name,
+      variantId: variant.id,
+      variantName: variant.name,
+      variantSku: variant.sku,
+      variantStock: variant.stock,
+      unitPrice: product.price,
+      customizationCost: product.customizationCost || 0,
+      isCustomizable: !!product.isCustomizable,
+      imageUrl: variant.imageUrl || product.images?.[0]?.url,
+    });
+    if (!result.ok) {
+      toast.error(result.error);
       return;
     }
-    const prod = products.find((p) => p.id === productId);
-    const variants = prod?.variants?.filter((v) => v.active) || [];
-    if (variants.length > 0) {
-      setSelectedVariantId(variants[0].id);
-    } else {
-      setSelectedVariantId('');
-    }
-    setSelectedQty(1);
-    setSelectedCustomization(false);
+    setManualItems(result.items);
   };
 
-  const handleAddManualItem = () => {
-    if (!selectedProduct || !selectedVariant) {
-      toast.error('Por favor seleccioná un producto y su variante');
+  const handleManualItemQty = (index: number, quantity: number) => {
+    const result = setQuantity(manualItems, index, quantity);
+    if (!result.ok) {
+      toast.error(result.error);
       return;
     }
-    if (selectedQty <= 0) {
-      toast.error('La cantidad debe ser al menos 1');
-      return;
-    }
-    if (selectedVariant.stock < selectedQty) {
-      toast.error(
-        `Stock insuficiente. Solo quedan ${selectedVariant.stock} unidades de ${selectedVariant.name}`
-      );
-      return;
-    }
-
-    const customizationCost = selectedCustomization ? selectedProduct.customizationCost || 0 : 0;
-
-    const existingIndex = manualItems.findIndex(
-      (item) =>
-        item.variantId === selectedVariant.id && item.hasCustomization === selectedCustomization
-    );
-
-    if (existingIndex !== -1) {
-      const newQty = manualItems[existingIndex].quantity + selectedQty;
-      if (newQty > selectedVariant.stock) {
-        toast.error(`No podés superar el stock disponible (${selectedVariant.stock})`);
-        return;
-      }
-      const updated = [...manualItems];
-      updated[existingIndex].quantity = newQty;
-      setManualItems(updated);
-    } else {
-      setManualItems([
-        ...manualItems,
-        {
-          productId: selectedProduct.id,
-          productName: selectedProduct.name,
-          variantId: selectedVariant.id,
-          variantName: selectedVariant.name,
-          variantSku: selectedVariant.sku,
-          variantStock: selectedVariant.stock,
-          unitPrice: selectedProduct.price,
-          quantity: selectedQty,
-          hasCustomization: selectedCustomization,
-          customizationCost,
-          imageUrl: selectedVariant.imageUrl || selectedProduct.images?.[0]?.url,
-        },
-      ]);
-    }
-
-    setSelectedQty(1);
-    setSelectedCustomization(false);
-    toast.success('Producto sumado al pedido');
+    setManualItems(result.items);
   };
 
   const handleRemoveManualItem = (index: number) => {
     setManualItems(manualItems.filter((_, i) => i !== index));
   };
 
-  const manualTotal = manualItems.reduce(
-    (acc, item) =>
-      acc + (item.unitPrice + (item.hasCustomization ? item.customizationCost : 0)) * item.quantity,
-    0
-  );
+  const manualTotal = itemsTotal(manualItems);
 
   const handleCreateManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -253,7 +192,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
               variantId: item.variantId,
               quantity: item.quantity,
               hasCustomization: item.hasCustomization,
-              unitPrice: item.unitPrice + (item.hasCustomization ? item.customizationCost : 0),
+              unitPrice: itemUnitPrice(item),
             })),
           },
           getToken,
@@ -1132,93 +1071,11 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                   3. Productos del Pedido
                 </h4>
 
-                {/* Selector de Producto */}
-                <div className="grid grid-cols-1 items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:grid-cols-12">
-                  <div className="sm:col-span-5">
-                    <label className="mb-1 block text-xs font-semibold text-gray-700">
-                      Producto
-                    </label>
-                    <select
-                      value={selectedProductId}
-                      onChange={(e) =>
-                        handleProductChange(e.target.value ? Number(e.target.value) : '')
-                      }
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#254642] focus:outline-none"
-                    >
-                      <option value="">-- Seleccionar Producto --</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} (${p.price.toLocaleString('es-AR')})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-4">
-                    <label className="mb-1 block text-xs font-semibold text-gray-700">
-                      Variante (Color / Modelo)
-                    </label>
-                    <select
-                      value={selectedVariantId}
-                      onChange={(e) =>
-                        setSelectedVariantId(e.target.value ? Number(e.target.value) : '')
-                      }
-                      disabled={!selectedProduct || activeVariants.length === 0}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#254642] focus:outline-none disabled:bg-gray-100"
-                    >
-                      {activeVariants.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.name} (Stock: {v.stock})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-3">
-                    <label className="mb-1 block text-xs font-semibold text-gray-700">
-                      Cantidad
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={selectedVariant ? selectedVariant.stock : 99}
-                      value={selectedQty}
-                      onChange={(e) => setSelectedQty(Math.max(1, Number(e.target.value)))}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#254642] focus:outline-none"
-                    />
-                  </div>
-
-                  {selectedProduct?.isCustomizable && (
-                    <div className="flex items-center gap-2 pt-1 sm:col-span-8">
-                      <input
-                        type="checkbox"
-                        id="customizationCheck"
-                        checked={selectedCustomization}
-                        onChange={(e) => setSelectedCustomization(e.target.checked)}
-                        className="h-4 w-4 rounded text-[#254642] focus:ring-[#254642]"
-                      />
-                      <label
-                        htmlFor="customizationCheck"
-                        className="cursor-pointer text-xs font-medium text-gray-700"
-                      >
-                        Grabado láser personalizado (+ $
-                        {selectedProduct.customizationCost?.toLocaleString('es-AR') || 0})
-                      </label>
-                    </div>
-                  )}
-
-                  <div className="flex justify-end sm:col-span-4">
-                    <button
-                      type="button"
-                      onClick={handleAddManualItem}
-                      disabled={!selectedProduct || !selectedVariant}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#254642] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1b3330] disabled:opacity-50"
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>Agregar Producto</span>
-                    </button>
-                  </div>
-                </div>
+                {/* Buscador: elegir un producto lo suma directo al pedido */}
+                <label className="mb-1 block text-xs font-semibold text-gray-700">
+                  Agregar producto
+                </label>
+                <ProductSearchSelect products={products} onPick={handlePickProduct} />
 
                 {/* Lista de Items Agregados */}
                 <div className="mt-4 space-y-2">
@@ -1227,17 +1084,16 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                   </p>
                   {manualItems.length === 0 ? (
                     <div className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-center text-xs text-gray-500">
-                      Todavía no agregaste productos a este pedido.
+                      Buscá un producto arriba y tocalo para sumarlo al pedido.
                     </div>
                   ) : (
                     <div className="space-y-2">
                       {manualItems.map((item, idx) => {
-                        const itemPrice =
-                          item.unitPrice + (item.hasCustomization ? item.customizationCost : 0);
+                        const itemPrice = itemUnitPrice(item);
                         return (
                           <div
                             key={idx}
-                            className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-2xs"
+                            className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-2xs sm:flex-row sm:items-center sm:justify-between"
                           >
                             <div className="flex items-center gap-3">
                               {item.imageUrl ? (
@@ -1259,16 +1115,50 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                                   {item.productName} — {item.variantName}
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                  {item.quantity} x ${itemPrice.toLocaleString('es-AR')}
-                                  {item.hasCustomization && (
-                                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                                      Con grabado
-                                    </span>
-                                  )}
+                                  ${itemPrice.toLocaleString('es-AR')} c/u · stock{' '}
+                                  {item.variantStock}
                                 </p>
+                                {item.isCustomizable && (
+                                  <label className="mt-1 flex w-fit cursor-pointer items-center gap-1.5 text-xs text-gray-700">
+                                    <input
+                                      type="checkbox"
+                                      checked={item.hasCustomization}
+                                      onChange={(e) =>
+                                        setManualItems(
+                                          setCustomization(manualItems, idx, e.target.checked)
+                                        )
+                                      }
+                                      className="h-3.5 w-3.5 rounded text-[#254642] focus:ring-[#254642]"
+                                    />
+                                    Grabado láser (+$
+                                    {item.customizationCost.toLocaleString('es-AR')})
+                                  </label>
+                                )}
                               </div>
                             </div>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-end gap-3">
+                              <div className="flex items-center rounded-lg border border-gray-300">
+                                <button
+                                  type="button"
+                                  onClick={() => handleManualItemQty(idx, item.quantity - 1)}
+                                  disabled={item.quantity <= 1}
+                                  className="px-2.5 py-1 text-base leading-none text-gray-700 disabled:opacity-30"
+                                  aria-label="Restar uno"
+                                >
+                                  −
+                                </button>
+                                <span className="min-w-6 text-center text-sm font-semibold">
+                                  {item.quantity}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleManualItemQty(idx, item.quantity + 1)}
+                                  className="px-2.5 py-1 text-base leading-none text-gray-700"
+                                  aria-label="Sumar uno"
+                                >
+                                  +
+                                </button>
+                              </div>
                               <span className="font-bold text-gray-900">
                                 ${(itemPrice * item.quantity).toLocaleString('es-AR')}
                               </span>

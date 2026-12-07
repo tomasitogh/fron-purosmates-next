@@ -16,6 +16,7 @@ import ProductModal, { Product } from '@/components/ProductModal';
 import ShopFilters from '@/components/ShopFilters';
 import { Filter } from 'lucide-react';
 import { normalizeProduct } from '@/redux/productSlice';
+import { formatPrice, getPublicPrice, productHasStock } from '@/lib/stock';
 
 interface ShopContentProps {
   initialProducts: Product[];
@@ -147,8 +148,9 @@ export default function ShopContent({ initialProducts, initialCategories }: Shop
   }, [initialProducts]);
 
   const priceRangeMemo = useMemo(() => {
-    if (products.length > 0) {
-      const prices = products.map((p) => p.price);
+    // Solo precios visibles: los productos sin stock no muestran precio (ni en el filtro).
+    const prices = products.map(getPublicPrice).filter((p): p is number => p !== null);
+    if (prices.length > 0) {
       return [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))] as [number, number];
     }
     return [0, 100000] as [number, number];
@@ -182,14 +184,18 @@ export default function ShopContent({ initialProducts, initialCategories }: Shop
       list = list.filter((p) => p.name.toLowerCase().includes(searchText));
     }
 
-    list = list.filter((p) => p.price >= priceRange[0] && p.price <= priceRange[1]);
+    // Los productos sin stock no tienen precio público: no se filtran ni ordenan por precio.
+    list = list.filter((p) => {
+      const price = getPublicPrice(p);
+      return price === null || (price >= priceRange[0] && price <= priceRange[1]);
+    });
 
     const sortFn = (() => {
       switch (sortBy) {
         case 'price-asc':
-          return (a: Product, b: Product) => a.price - b.price;
+          return (a: Product, b: Product) => (getPublicPrice(a) ?? 0) - (getPublicPrice(b) ?? 0);
         case 'price-desc':
-          return (a: Product, b: Product) => b.price - a.price;
+          return (a: Product, b: Product) => (getPublicPrice(b) ?? 0) - (getPublicPrice(a) ?? 0);
         default:
           return (a: Product, b: Product) => (b.id || 0) - (a.id || 0);
       }
@@ -355,8 +361,9 @@ export default function ShopContent({ initialProducts, initialCategories }: Shop
                 // E7: "out of stock" = no hay NINGUNA variant con stock > 0.
                 // Las variants con stock 0 están ocultas en el shop.
                 const variants = product.variants ?? [];
-                const hasStock = variants.some((v) => v.stock > 0);
-                const outOfStock = !hasStock;
+                const outOfStock = !productHasStock(product);
+                // Sin stock no se muestra el precio: puede haber quedado viejo.
+                const publicPrice = getPublicPrice(product);
                 return (
                   <div
                     key={product.id}
@@ -396,9 +403,11 @@ export default function ShopContent({ initialProducts, initialCategories }: Shop
                         {product.category?.description}
                       </p>
                       <div className="mt-auto pt-2">
-                        <span className="text-lg font-bold text-[#254642]">
-                          ${product.price.toLocaleString('es-AR')}
-                        </span>
+                        {publicPrice !== null && (
+                          <span className="text-lg font-bold text-[#254642]">
+                            {formatPrice(publicPrice)}
+                          </span>
+                        )}
                       </div>
                       <button
                         onClick={(e) => {
