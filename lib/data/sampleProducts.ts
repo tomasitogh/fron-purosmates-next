@@ -3,6 +3,7 @@ import type { Product } from '@/components/ProductModal';
 export const SAMPLE_CATEGORIES = [
   { id: 2, description: 'Mates', active: true },
   { id: 1, description: 'Bombillas', active: true },
+  { id: 7, description: 'Yerbas', active: true },
   { id: 6, description: 'Accesorios', active: true },
 ];
 

@@ -83,6 +83,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/shop?category=yerbas" className="transition hover:opacity-70">
+                  Yerbas
+                </Link>
+              </li>
+              <li>
                 <Link href="/shop?category=accesorios" className="transition hover:opacity-70">
                   Accesorios para Mate
                 </Link>
@@ -205,6 +210,11 @@ export default function Footer() {
               <li>
                 <Link href="/shop?category=bombilla" className="transition hover:opacity-70">
                   Bombillas
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop?category=yerbas" className="transition hover:opacity-70">
+                  Yerbas
                 </Link>
               </li>
               <li>

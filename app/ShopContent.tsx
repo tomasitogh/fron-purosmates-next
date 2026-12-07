@@ -65,11 +65,18 @@ export default function ShopContent({ initialProducts, initialCategories }: Shop
         active: true,
       }));
 
-    // Orden estándar: Mates primero, luego Bombillas, luego Accesorios
-    const priority = ['mate', 'bombilla', 'accesorio'];
+    // Orden estándar: Mates, Bombillas, Yerbas y Accesorios.
+    // 'yerba' va antes que 'mate' en el chequeo para que "Yerba mate" no caiga en Mates.
+    const priority = ['yerba', 'mate', 'bombilla', 'accesorio'];
+    const order = ['mate', 'bombilla', 'yerba', 'accesorio'];
+    const rank = (description: string) => {
+      const desc = normalizeText(description);
+      const match = priority.find((p) => desc.includes(p));
+      return match ? order.indexOf(match) : -1;
+    };
     return list.sort((a, b) => {
-      const aIdx = priority.findIndex((p) => normalizeText(a.description).includes(p));
-      const bIdx = priority.findIndex((p) => normalizeText(b.description).includes(p));
+      const aIdx = rank(a.description);
+      const bIdx = rank(b.description);
       if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
       if (aIdx !== -1) return -1;
       if (bIdx !== -1) return 1;

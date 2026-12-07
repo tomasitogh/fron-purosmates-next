@@ -20,7 +20,7 @@ export function GET() {
 
 ## Páginas principales
 - [Inicio](${base}/): presentación y productos destacados
-- [Tienda](${base}/shop): catálogo completo (mates, bombillas, accesorios)
+- [Tienda](${base}/shop): catálogo completo (mates, bombillas, yerbas, accesorios)
 - [Personalizador](${base}/customize): diseño de virola personalizada
 - [Regalos empresariales](${base}/regalos-empresariales): mates con logo para empresas
 - [Nosotros y preguntas frecuentes](${base}/nosotros): historia, cómo pedir, cómo curar y cuidar un mate
