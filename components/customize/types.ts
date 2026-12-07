@@ -34,6 +34,12 @@ export interface TextElement extends ElementBase {
   /** Posición en el plano x, y (para base de cuero) */
   x?: number;
   y?: number;
+  /**
+   * Solo virola: texto invertido. `false`/ausente = los glifos miran hacia
+   * afuera (se lee derecho arriba); `true` = miran hacia el centro (se lee
+   * derecho abajo). Cada texto se invierte por separado.
+   */
+  flipped?: boolean;
 }
 
 /** Forma geométrica básica, posicionada libremente. */
