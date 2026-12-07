@@ -6,7 +6,7 @@ import { searchVariantOptions } from '@/lib/adminProductSearch';
 
 interface ProductSearchSelectProps {
   products: Product[];
-  /** Se llama al elegir una opción: el pedido suma 1 unidad de esa variante. */
+  /** Se llama al elegir una opción: el pedido suma 1 unidad de esa variante (tenga o no stock). */
   onPick: (product: Product, variant: ProductVariant) => void;
 }
 
@@ -27,7 +27,7 @@ export default function ProductSearchSelect({ products, onPick }: ProductSearchS
 
   const pick = (index: number) => {
     const option = flat[index];
-    if (!option || option.variant.stock <= 0) return;
+    if (!option) return;
     onPick(option.product, option.variant);
     setQuery('');
     setHighlight(0);
@@ -101,30 +101,27 @@ export default function ProductSearchSelect({ products, onPick }: ProductSearchS
                       key={variant.id}
                       role="option"
                       aria-selected={i === highlight}
-                      aria-disabled={!inStock}
                       // onMouseDown (no onClick) para elegir antes de que el blur cierre la lista.
                       onMouseDown={(e) => {
                         e.preventDefault();
                         pick(i);
                       }}
                       onMouseEnter={() => setHighlight(i)}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 text-sm ${
-                        inStock ? 'cursor-pointer' : 'cursor-not-allowed'
-                      } ${i === highlight && inStock ? 'bg-[#254642]/10' : ''}`}
+                      className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm ${
+                        i === highlight ? 'bg-[#254642]/10' : ''
+                      }`}
                     >
-                      <span className={inStock ? 'text-gray-900' : 'text-gray-400'}>
+                      <span className={inStock ? 'text-gray-900' : 'text-gray-500'}>
                         {product.name}
                         {showVariant && <span className="text-gray-500"> · {variant.name}</span>}
                         {!product.active && <span className="ml-1 text-[10px]">(pausado)</span>}
                       </span>
                       <span className="shrink-0 text-right text-xs text-gray-500">
+                        ${product.price.toLocaleString('es-AR')}
                         {inStock ? (
-                          <>
-                            ${product.price.toLocaleString('es-AR')}
-                            <span className="ml-1.5 text-gray-400">({variant.stock})</span>
-                          </>
+                          <span className="ml-1.5 text-gray-400">({variant.stock})</span>
                         ) : (
-                          'Sin stock'
+                          <span className="ml-1.5 text-amber-700">sin stock · a pedido</span>
                         )}
                       </span>
                     </div>
