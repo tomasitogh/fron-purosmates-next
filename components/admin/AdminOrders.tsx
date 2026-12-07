@@ -12,6 +12,7 @@ import {
   Order,
 } from '@/redux/adminSlice';
 import { fetchAllProductsAdmin } from '@/redux/productSlice';
+import ProductSearchSelect from './ProductSearchSelect';
 
 interface ExtendedOrder extends Order {
   shippingPreference?: string;
@@ -1138,20 +1139,11 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                     <label className="mb-1 block text-xs font-semibold text-gray-700">
                       Producto
                     </label>
-                    <select
-                      value={selectedProductId}
-                      onChange={(e) =>
-                        handleProductChange(e.target.value ? Number(e.target.value) : '')
-                      }
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#254642] focus:outline-none"
-                    >
-                      <option value="">-- Seleccionar Producto --</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} (${p.price.toLocaleString('es-AR')})
-                        </option>
-                      ))}
-                    </select>
+                    <ProductSearchSelect
+                      products={products}
+                      selectedId={selectedProductId}
+                      onSelect={handleProductChange}
+                    />
                   </div>
 
                   <div className="sm:col-span-4">
