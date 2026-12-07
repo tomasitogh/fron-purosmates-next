@@ -71,7 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${baseUrl}/playground`,
-      lastModified: new Date('2026-11-05'),
+      lastModified: new Date('2026-12-07'),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
