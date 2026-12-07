@@ -31,6 +31,7 @@ import {
   YELLOW_FROM_PERCENT,
   type PriceLight,
 } from '@/lib/priceLight';
+import NumberInput from '@/components/NumberInput';
 
 // Modelos de datos
 export interface OrderProductItem {
@@ -1380,12 +1381,11 @@ export default function AdminExpenses({ getToken }: AdminExpensesProps = {}) {
             {/* Selector de margen (100% por defecto) */}
             <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-stone-50 px-3 py-1.5">
               <span className="text-xs font-semibold text-gray-600">Margen sobre costo:</span>
-              <input
-                type="number"
+              <NumberInput
                 min={10}
                 max={300}
                 value={marginPercent}
-                onChange={(e) => setMarginPercent(Number(e.target.value) || 0)}
+                onValueChange={setMarginPercent}
                 className="w-16 rounded border border-gray-300 bg-white px-2 py-0.5 text-center text-xs font-bold text-gray-800"
               />
               <span className="text-xs font-bold text-gray-600">%</span>

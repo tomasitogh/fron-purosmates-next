@@ -3,6 +3,7 @@
 import { useMemo, useRef } from 'react';
 import { Trash2, RotateCcw } from 'lucide-react';
 import type { ProductVariant } from '@/redux/productSlice';
+import NumberInput from '@/components/NumberInput';
 
 interface VariantsGridProps {
   value: ProductVariant[];
@@ -139,13 +140,12 @@ export function VariantsGrid({
               />
 
               {/* Stock */}
-              <input
-                type="number"
-                min="0"
+              <NumberInput
+                min={0}
+                step={1}
                 value={v.stock}
-                onChange={(e) =>
-                  updateVariant(v.id, { stock: Math.max(0, parseInt(e.target.value || '0', 10)) })
-                }
+                emptyValue={0}
+                onValueChange={(n) => updateVariant(v.id, { stock: Math.max(0, Math.trunc(n)) })}
                 className="rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-[#254642] focus:outline-none"
                 placeholder="0"
                 title={`Stock de ${v.name || v.sku}`}

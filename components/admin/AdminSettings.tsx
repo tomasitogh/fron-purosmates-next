@@ -34,6 +34,7 @@ import { revalidateStorefront } from '@/lib/actions/revalidate.actions';
 import { TokenGetter, requireFreshToken } from '@/lib/apiClient';
 import SingleImageUploader from './SingleImageUploader';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import NumberInput from '@/components/NumberInput';
 
 interface ProductCategory {
   id: number;
@@ -542,11 +543,10 @@ export default function AdminSettings({ getToken }: AdminSettingsProps) {
                 >
                   <div className="absolute top-2 left-2 z-10 flex items-center gap-1 rounded bg-black/60 px-2 py-1">
                     <span className="text-xs font-bold text-white">#</span>
-                    <input
-                      type="number"
+                    <NumberInput
                       min={1}
                       value={orderDraft[banner.id] ?? index + 1}
-                      onChange={(e) => handleOrderChange(banner.id, e.target.value)}
+                      onValueChange={(n) => handleOrderChange(banner.id, String(Math.trunc(n)))}
                       className="w-10 rounded border border-gray-300 bg-white/90 px-1 py-0.5 text-center text-xs"
                     />
                   </div>
