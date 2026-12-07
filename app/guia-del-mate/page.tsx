@@ -75,10 +75,10 @@ export default function GuiaDelMatePage() {
 
       <h1 className="mb-3 text-4xl font-bold text-[#254642]">Guía del mate</h1>
       <p className="mb-4 text-lg font-medium text-gray-900">
-        Puros Mates es una tienda argentina de mates artesanales, bombillas y accesorios con grabado
-        personalizado. Esta guía reúne las respuestas a las preguntas más comunes sobre mates: cómo
-        curarlos, de qué están hechos, qué tipos hay, cómo elegir virola y bombilla, cómo cebar y
-        qué regalar.
+        Puros Mates es una tienda argentina de mates artesanales, bombillas, yerbas y accesorios con
+        grabado personalizado. Esta guía reúne las respuestas a las preguntas más comunes sobre
+        mates: cómo curarlos, de qué están hechos, qué tipos hay, cómo elegir virola y bombilla,
+        cómo cebar y qué regalar.
       </p>
 
       <nav aria-label="Índice" className="mb-10 rounded-lg bg-[#E8DCC4] p-5">
