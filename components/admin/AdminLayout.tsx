@@ -49,8 +49,9 @@ export default function AdminLayout({ activeTab, onTabChange, children }: AdminL
 
   return (
     <div className="min-h-screen bg-[#f5f5f0]">
-      {/* Barra superior mobile con acceso al menú lateral */}
-      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white shadow-sm md:hidden">
+      {/* Barra superior mobile con acceso al menú lateral. Queda anclada debajo
+          del header de la tienda (fixed, h-16), no detrás de él. */}
+      <header className="sticky top-16 z-30 border-b border-gray-200 bg-white shadow-sm md:hidden">
         <div className="flex h-14 items-center gap-2 px-3">
           <button
             type="button"
@@ -156,10 +157,11 @@ export default function AdminLayout({ activeTab, onTabChange, children }: AdminL
           </div>
         </div>
 
-        {/* Tabs tipo carpeta desktop */}
-        <div className="overflow-hidden rounded-xl border border-gray-300 bg-white shadow-sm">
+        {/* Tabs tipo carpeta desktop: anclados debajo del header de la tienda al
+            hacer scroll. overflow-clip (y no overflow-hidden) para que sticky funcione. */}
+        <div className="overflow-clip rounded-xl border border-gray-300 bg-white shadow-sm">
           <nav
-            className="hidden items-end gap-1 overflow-x-auto border-b border-gray-300 px-3 pt-3 sm:px-5 md:flex"
+            className="sticky top-16 z-20 hidden items-end gap-1 overflow-x-auto rounded-t-xl border-b border-gray-300 bg-white px-3 pt-3 shadow-[0_6px_8px_-6px_rgba(0,0,0,0.15)] sm:px-5 md:flex"
             role="tablist"
           >
             {tabs.map((tab) => {
