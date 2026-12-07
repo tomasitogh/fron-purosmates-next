@@ -80,7 +80,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Don Omar',
     description: 'Estacionamiento natural y bajo contenido de polvo.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'donomar' },
   },
   {
@@ -88,7 +88,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Taragüi sin palo',
     description: 'Despalada, de sabor intenso y rendidor.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'taragui' },
   },
   {
@@ -96,7 +96,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'La Merced Barbacuá',
     description: 'Ahumada y robusta, de cosecha limitada.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'lamerced' },
   },
   {
@@ -104,7 +104,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Playadito',
     description: 'Con palo y suave: la preferida para empezar la ronda.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'playadito' },
   },
   {
@@ -112,7 +112,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Baldo',
     description: 'Molienda fina estilo brasilero, verde y fresca.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'baldo' },
   },
 
@@ -121,7 +121,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Cósmico',
     description: 'Selección especial con palo, suave y con 12 meses de estacionamiento.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'cosmico' },
   },
   {
@@ -129,7 +129,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'CBSé Hierbas Serranas',
     description: 'Con peperina, menta y poleo. Libre de acidez.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'cbse' },
   },
   {
@@ -137,7 +137,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Piporé Hierbas Serranas',
     description: 'Compuesta con poleo, peperina, menta y cedrón.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'pipore' },
   },
   {
@@ -145,7 +145,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Rosamonte',
     description: 'Con palo, de sabor fuerte y bien misionero.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'rosamonte' },
   },
   {
@@ -153,7 +153,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Kalena',
     description: 'Despalada, envasada en origen con estacionamiento natural.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'kalena' },
   },
 
@@ -162,7 +162,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Sol y Lluvia Barbacuá',
     description: 'Con palo, ahumada y con estacionamiento natural.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'solylluvia' },
   },
 

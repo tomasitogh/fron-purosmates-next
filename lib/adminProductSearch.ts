@@ -4,7 +4,7 @@
  * - Filtra mientras se escribe: cada palabra tiene que aparecer en el nombre o en la
  *   categoría, sin importar mayúsculas ni tildes ("bombilla alpaca" encuentra
  *   "Bombilla de Alpaca Pico Loro").
- * - Agrupa y ordena: Mates, Bombillas, Accesorios y después el resto; dentro de cada
+ * - Agrupa y ordena: Mates, Bombillas, Yerbas, Accesorios y después el resto; dentro de cada
  *   grupo, por nombre.
  */
 
@@ -14,7 +14,7 @@ export interface SearchableProduct {
   category?: { description?: string | null } | null;
 }
 
-export const PRODUCT_GROUPS = ['Mates', 'Bombillas', 'Accesorios', 'Otros'] as const;
+export const PRODUCT_GROUPS = ['Mates', 'Bombillas', 'Yerbas', 'Accesorios', 'Otros'] as const;
 export type ProductGroup = (typeof PRODUCT_GROUPS)[number];
 
 export function normalizeSearchText(text: string): string {
@@ -34,6 +34,8 @@ export function productGroup(product: SearchableProduct): ProductGroup {
     // Bombillas y accesorios primero: "Accesorios para mate" no es un mate.
     if (source.includes('bombilla')) return 'Bombillas';
     if (source.includes('accesorio')) return 'Accesorios';
+    // Antes que 'mate': "Yerba Mate Playadito" es una yerba, no un mate.
+    if (source.includes('yerba')) return 'Yerbas';
     if (source.includes('mate')) return 'Mates';
   }
   return 'Otros';

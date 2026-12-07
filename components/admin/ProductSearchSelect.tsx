@@ -11,7 +11,7 @@ interface ProductSearchSelectProps {
 }
 
 /**
- * Buscador del pedido manual: escribís y se va filtrando (Mates, Bombillas,
+ * Buscador del pedido manual: escribís y se va filtrando (Mates, Bombillas, Yerbas,
  * Accesorios, Otros). Cada opción es un producto con su variante; tocarla (o Enter)
  * la suma directo al pedido y el campo queda listo para buscar el siguiente.
  */

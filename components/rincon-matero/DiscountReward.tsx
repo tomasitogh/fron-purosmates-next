@@ -38,7 +38,7 @@ export default function DiscountReward() {
         <p className="mt-4 text-base leading-relaxed text-white/80 sm:text-lg">
           Por haber recorrido nuestra guía y completado los desafíos interactivos, te otorgamos un{' '}
           <strong className="text-[#D4AF37]">10% de Descuento</strong> en tu compra de mates,
-          bombillas y accesorios en nuestra tienda oficial.
+          bombillas, yerbas y accesorios en nuestra tienda oficial.
         </p>
 
         {/* Coupon Box */}

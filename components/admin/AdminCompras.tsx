@@ -7,6 +7,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { Loader2, RefreshCw, Search, X, Minus, Plus, Copy } from 'lucide-react';
 import { TokenGetter, withAuthRetry } from '@/lib/apiClient';
+import NumberInput from '@/components/NumberInput';
 
 /*
  * Sección "Compras": Lulita carga lo que le falta, el sistema mira el precio de
@@ -494,12 +495,12 @@ export default function AdminCompras({ getToken }: AdminComprasProps) {
                 Da igual si la diferencia es menor a
                 <span className="relative">
                   <span className="absolute top-1/2 left-2 -translate-y-1/2 text-gray-400">$</span>
-                  <input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step={100}
                     value={margin}
-                    onChange={(e) => setMargin(Math.max(0, Number(e.target.value) || 0))}
+                    emptyValue={0}
+                    onValueChange={(n) => setMargin(Math.max(0, n))}
                     className="w-24 rounded-md border border-gray-300 py-1 pr-2 pl-5 text-right text-sm text-[#254642]"
                   />
                 </span>
@@ -634,12 +635,12 @@ export default function AdminCompras({ getToken }: AdminComprasProps) {
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <input
+                            <NumberInput
+                              type="text"
                               inputMode="numeric"
                               value={l.q}
-                              onChange={(e) =>
-                                setLine(i, { q: Math.max(0, parseInt(e.target.value, 10) || 0) })
-                              }
+                              emptyValue={0}
+                              onValueChange={(n) => setLine(i, { q: Math.max(0, Math.trunc(n)) })}
                               className="w-10 border-x border-gray-300 py-1 text-center text-sm"
                               aria-label="Cantidad"
                             />

@@ -78,7 +78,7 @@ export const COMPARISONS: Comparison[] = [
       { aspect: 'Origen', us: 'Canning, Buenos Aires', them: 'Córdoba' },
       {
         aspect: 'Especialidad',
-        us: 'Catálogo amplio de mates, bombillas y accesorios',
+        us: 'Catálogo amplio de mates, bombillas, yerbas y accesorios',
         them: 'Mates con virolas cinceladas a mano',
       },
       {
@@ -117,7 +117,7 @@ export const COMPARISONS: Comparison[] = [
       },
       {
         aspect: 'Rubros',
-        us: 'Mates, bombillas, yerberos, accesorios',
+        us: 'Mates, bombillas, yerbas, yerberos, accesorios',
         them: 'Amplia gama de regalos, con línea de mates',
       },
       {

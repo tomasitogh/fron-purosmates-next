@@ -554,7 +554,7 @@ export default function SettingsEditor() {
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       className="w-full rounded border px-3 py-2 text-sm"
-                      placeholder="ej: Mates, Bombillas, etc."
+                      placeholder="ej: Mates, Bombillas, Yerbas, etc."
                     />
                   </div>
                 )}

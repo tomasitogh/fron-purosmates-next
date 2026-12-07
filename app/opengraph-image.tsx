@@ -58,7 +58,7 @@ export default async function Image() {
         <img src={logoSrc} width="150" height="150" alt="Logo Puros Mates" />
       </div>
       <div style={{ fontWeight: 600, fontSize: 60, marginBottom: 10 }}>PUROS MATES</div>
-      <div style={{ fontSize: 32, opacity: 0.9 }}>Tienda Online de Mates y Accesorios</div>
+      <div style={{ fontSize: 32, opacity: 0.9 }}>Tienda Online de Mates, Yerbas y Accesorios</div>
     </div>,
     // ImageResponse options
     {

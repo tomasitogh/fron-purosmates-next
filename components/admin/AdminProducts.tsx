@@ -27,7 +27,7 @@ import { TokenGetter } from '@/lib/apiClient';
 // en la card de admin.
 // Orden de categorías en la grilla del admin (se compara por el comienzo del
 // nombre en minúsculas: "mate" cubre "Mates", "bombill" cubre "Bombillas").
-const CATEGORY_ORDER = ['mate', 'bombill', 'accesorio'];
+const CATEGORY_ORDER = ['mate', 'bombill', 'yerba', 'accesorio'];
 
 function formatVariantsTooltip(variants: ProductVariant[]): string {
   if (!variants || variants.length === 0) return '';
@@ -162,7 +162,7 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
       return selectedType.some((selected) => selected.trim().toLowerCase() === categoryName);
     });
 
-    // Orden: Mates, Bombillas, Accesorios (y otras categorías al final).
+    // Orden: Mates, Bombillas, Yerbas, Accesorios (y otras categorías al final).
     // Dentro de cada categoría, primero los activos y después los inactivos.
     const categoryRank = (product: Product) => {
       const name = getCategoryName(product);
@@ -177,6 +177,21 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
       return a.name.localeCompare(b.name, 'es');
     });
   }, [selectedType, statusFilter, products, categories]);
+
+  // Nombres para los filtros, en el mismo orden que la grilla.
+  const filterCategoryNames = useMemo(() => {
+    const names = (categories ?? []).map(
+      (c: { description?: string; name?: string }) => c.description || c.name || ''
+    );
+    const rank = (name: string) => {
+      const idx = CATEGORY_ORDER.findIndex((c) => name.trim().toLowerCase().startsWith(c));
+      return idx === -1 ? CATEGORY_ORDER.length : idx;
+    };
+    return names
+      .map((name, i) => ({ name, i }))
+      .sort((a, b) => rank(a.name) - rank(b.name) || a.i - b.i)
+      .map((x) => x.name);
+  }, [categories]);
 
   useEffect(() => {
     if (successMessage) {
@@ -398,11 +413,7 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-start">
         <div className="w-full md:w-auto">
           <FilterTabs
-            categories={
-              categories?.map(
-                (c: { description?: string; name?: string }) => c.description || c.name || ''
-              ) || []
-            }
+            categories={filterCategoryNames}
             selectedType={selectedType}
             onFilterChange={handleFilterChange}
           />

@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: '%s | Puros Mates',
   },
   description:
-    'Tienda online de mates artesanales argentinos. Mates de calabaza, madera, alpaca y más. Bombillas y accesorios premium. Envíos a todo el país. Envío gratis en Canning, Buenos Aires.',
+    'Tienda online de mates artesanales argentinos. Mates de calabaza, madera, alpaca y más. Bombillas, yerbas y accesorios premium. Envíos a todo el país. Envío gratis en Canning, Buenos Aires.',
   keywords: [
     'comprar mates',
     'mates artesanales',
@@ -35,6 +35,8 @@ export const metadata: Metadata = {
     'tienda de mates',
     'mates online',
     'bombillas',
+    'yerbas',
+    'yerba mate',
     'accesorios para mate',
     'mate de calabaza',
     'mate de madera',

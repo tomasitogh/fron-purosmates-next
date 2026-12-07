@@ -13,18 +13,19 @@ const products = [
   { id: 4, name: 'Mate Camionero', category: { description: 'Mates' } },
   { id: 5, name: 'Bombilla Pinza', category: { description: 'Bombillas' } },
   { id: 6, name: 'Tarjeta de regalo', category: null },
+  { id: 7, name: 'Yerba Mate Playadito 1kg', category: { description: 'Yerbas' } },
 ];
 
 void describe('buscador de productos del pedido manual', () => {
-  void it('sin texto muestra todo en orden: Mates, Bombillas, Accesorios, Otros', () => {
+  void it('sin texto muestra todo en orden: Mates, Bombillas, Yerbas, Accesorios, Otros', () => {
     const groups = searchProductsGrouped(products, '');
     assert.deepEqual(
       groups.map((g) => g.group),
-      ['Mates', 'Bombillas', 'Accesorios', 'Otros']
+      ['Mates', 'Bombillas', 'Yerbas', 'Accesorios', 'Otros']
     );
     assert.deepEqual(
       groups.flatMap((g) => g.products.map((p) => p.id)),
-      [4, 2, 3, 5, 1, 6]
+      [4, 2, 3, 5, 7, 1, 6]
     );
   });
 
@@ -43,6 +44,16 @@ void describe('buscador de productos del pedido manual', () => {
       g.products.map((p) => p.id)
     );
     assert.deepEqual(ids, [1]);
+  });
+
+  void it('las yerbas van en su grupo aunque el nombre diga "mate"', () => {
+    assert.equal(productGroup({ id: 9, name: 'Yerba Mate Rosamonte', category: null }), 'Yerbas');
+    assert.equal(
+      productGroup({ id: 9, name: 'Playadito 500g', category: { description: 'Yerba' } }),
+      'Yerbas'
+    );
+    // Una yerbera es un accesorio, no una yerba.
+    assert.equal(productGroup({ id: 9, name: 'Yerbera de Cuero', category: null }), 'Otros');
   });
 
   void it('agrupa por nombre si el producto no tiene categoría', () => {

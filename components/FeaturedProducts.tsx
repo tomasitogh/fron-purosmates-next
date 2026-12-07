@@ -37,7 +37,8 @@ export default function FeaturedProducts({ products }: FeaturedProductsProps) {
             </p>
             <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">Productos destacados</h2>
             <p className="mt-2 max-w-xl text-sm text-gray-600 md:text-base">
-              Los mates y accesorios más valorados por nuestra comunidad, seleccionados a mano.
+              Los mates, yerbas y accesorios más valorados por nuestra comunidad, seleccionados a
+              mano.
             </p>
           </div>
           <Link
