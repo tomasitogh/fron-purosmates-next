@@ -163,9 +163,14 @@ export function yerbaMoundGeometry() {
       const z = Math.sin(a) * rad;
       const bump = (grain(x, z) + (r() - 0.5) * 0.03) * edge;
       flat.push(x, bump + 0.05 * edge, z);
-      const hill = 0.3 * Math.exp(-((x + 0.38) ** 2 + z * z) / 0.3);
-      const hole = 0.34 * Math.exp(-((x - 0.42) ** 2 + z * z) / 0.11);
-      mound.push(x, bump * 1.4 + (hill - hole) * edge, z);
+      // Como en un mate cebado de verdad: la montañita alta contra el fondo
+      // (−X) y del lado de quien toma (+X) un pozo hondo y ancho, donde se ve
+      // la pared del mate y donde cae el agua. El pozo llega hasta la pared
+      // (solo se suaviza un poco ahí); la montaña sí se apaga contra el borde.
+      const hill = 0.46 * Math.exp(-((x + 0.34) ** 2 + 1.3 * z * z) / 0.34);
+      const hole = 0.72 * Math.exp(-((x - 0.62) ** 2 + 1.6 * z * z) / 0.17);
+      const holeEdge = 1 - 0.45 * Math.pow(rad, 6);
+      mound.push(x, bump * 1.4 + hill * edge - hole * holeEdge, z);
       uv.push(x * 0.5 + 0.5, z * 0.5 + 0.5);
     }
   }

@@ -158,6 +158,18 @@ const PREP = {
 
 const PREP_LOOK = new THREE.Vector3(0, TABLE_Y + 0.04, 0.26);
 
+/** Giro del mate sobre la mesa al prepararlo (para que su frente mire a la persona). */
+const MATE_YAW = 0.25;
+/**
+ * Giro (en el marco del mate) del "lado del hueco". La yerba se modela con la
+ * montañita en −X y el hueco en +X; este giro lleva el +X a apuntar a la
+ * persona (la cámara está en +Z del mate). Así, como en un mate de verdad, el
+ * hueco y la bombilla quedan del lado de quien toma y la montañita al fondo.
+ */
+const HOLE_YAW = -Math.PI / 2 - MATE_YAW;
+/** Rotación del marco del hueco respecto del mate. */
+const HOLE_FRAME = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), HOLE_YAW);
+
 /** Inclinación de la yerba (rad) a partir de la cual la montañita está formada del todo. */
 const FULL_MOUND_SLOPE = 0.3;
 
@@ -454,6 +466,8 @@ class Particles {
 type MateParts = {
   profile: THREE.Vector2[];
   top: number;
+  /** Grupo girado `HOLE_YAW`: adentro, +X es el lado del hueco (hacia la persona). */
+  holeFrame: THREE.Group;
   yerbaPivot: THREE.Group;
   yerbaMat: THREE.MeshStandardMaterial;
   yerbaMesh: THREE.Mesh;
@@ -543,7 +557,10 @@ function buildMate(shape: MateShape) {
   yerbaMesh.receiveShadow = true;
   yerbaPivot.add(yerbaMesh);
   yerbaPivot.visible = false;
-  g.add(yerbaPivot);
+  const holeFrame = new THREE.Group();
+  holeFrame.rotation.y = HOLE_YAW;
+  holeFrame.add(yerbaPivot);
+  g.add(holeFrame);
 
   const water = new THREE.Mesh(
     new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
@@ -557,13 +574,13 @@ function buildMate(shape: MateShape) {
     })
   );
   water.visible = false;
-  g.add(water);
+  holeFrame.add(water);
 
   g.add(hitbox(0.075, 0.2));
   return {
     group: g,
     setColor,
-    mate: { profile, top, yerbaPivot, yerbaMat, yerbaMesh, water } satisfies MateParts,
+    mate: { profile, top, holeFrame, yerbaPivot, yerbaMat, yerbaMesh, water } satisfies MateParts,
   };
 }
 
@@ -613,6 +630,8 @@ export class MateEngine {
   private yawT = 0;
   private pitchT = OVERVIEW_PITCH;
   private fovT = 55;
+  /** Solo para probar desde la consola (`__mate.debugFov = 14`): fuerza el zoom. */
+  debugFov: number | null = null;
   private gyro: { a: number; b: number; ga: number; gb: number } | null = null;
   private gyroOffset = { yaw: 0, pitch: 0 };
 
@@ -706,6 +725,12 @@ export class MateEngine {
     window.addEventListener('blur', this.onBlur);
 
     this.emit(true);
+
+    // Solo en desarrollo: `window.__mate` para probar pasos desde la consola
+    if (process.env.NODE_ENV !== 'production') {
+      (window as unknown as { __mate?: MateEngine }).__mate = this;
+    }
+
     this.renderer
       .init()
       .then(() => {
@@ -1262,13 +1287,14 @@ export class MateEngine {
     const sel = this.selected();
     if (this.s.step === 'grab') {
       sel.mate.tPos.copy(PREP.mate);
-      sel.mate.tQuat.copy(quatZ(0, 0.25));
+      sel.mate.tQuat.copy(quatZ(0, MATE_YAW));
       this.setStep('yerba');
     } else if (this.s.step === 'bombilla' && this.bombillaAnim === 'none') {
       this.bombillaAnim = 'lift';
-      const p = this.holePoint(0.18);
-      sel.bombilla.tPos.copy(p);
-      sel.bombilla.tQuat.copy(quatZ(-0.18, 0.25));
+      // Sube encima del hueco ya con la inclinación final, y después baja
+      const { base, quat } = this.bombillaPose();
+      sel.bombilla.tPos.copy(base).add(this.bombillaAxis(quat).multiplyScalar(0.12));
+      sel.bombilla.tQuat.copy(quat);
     } else if (this.s.step === 'drink' && this.drinkT === 0) {
       this.drinkT = 0.0001;
       sel.mate.tPos.set(0.0, 1.12, 0.5);
@@ -1470,6 +1496,8 @@ export class MateEngine {
         return;
       }
       this.slope = -THREE.MathUtils.degToRad(Math.min(deg, 55)) * 0.45;
+      // Se vuelve a parar aunque el paso cambie antes del próximo frame
+      this.selected().mate.tQuat.copy(quatZ(0, MATE_YAW));
       this.s.scores.tilt = this.bandScore(deg / 100, [0.3, 0.5]);
       this.toast(
         deg > 65
@@ -1513,7 +1541,7 @@ export class MateEngine {
     this.s.phase = 'again';
     const sel = this.selected();
     sel.mate.tPos.copy(PREP.mate);
-    sel.mate.tQuat.copy(quatZ(0, 0.25));
+    sel.mate.tQuat.copy(quatZ(0, MATE_YAW));
     const { yaw, pitch } = yawPitchTo(PREP_LOOK);
     this.yawT = yaw;
     this.pitchT = pitch;
@@ -1544,7 +1572,7 @@ export class MateEngine {
     this.s.phase = 'done';
     const sel = this.selected();
     sel.mate.tPos.copy(PREP.mate);
-    sel.mate.tQuat.copy(quatZ(0, 0.25));
+    sel.mate.tQuat.copy(quatZ(0, MATE_YAW));
     const { yaw, pitch } = yawPitchTo(PREP_LOOK);
     this.yawT = yaw;
     this.pitchT = pitch;
@@ -1552,13 +1580,80 @@ export class MateEngine {
     this.dirty = true;
   }
 
-  /** Punto (mundo) del "hueco" de la yerba, del lado derecho del mate. */
+  /** Partes internas (yerba, agua) del mate elegido. */
+  private mateParts() {
+    const mp = this.selected().mate.mate;
+    if (!mp) throw new Error('El mate elegido no tiene partes internas');
+    return mp;
+  }
+
+  /** Punto (mundo) del "hueco" de la yerba: del lado de la persona. */
   private holePoint(extraY = 0) {
-    const mate = this.selected().mate;
-    const mp = mate.mate!;
+    const mp = this.mateParts();
     const y = this.yerbaY(mp);
     const r = radiusAt(mp.profile, y) * 0.9;
-    return mate.group.localToWorld(new THREE.Vector3(r * 0.38, mp.top + extraY, 0));
+    return mp.holeFrame.localToWorld(new THREE.Vector3(r * 0.45, mp.top + extraY, 0));
+  }
+
+  /**
+   * Cómo queda la bombilla, como en la foto de un mate cebado: apoyada en el
+   * borde del lado de la persona, la boquilla apuntando a quien toma y la
+   * cuchara metida abajo, hacia el fondo, debajo de la montañita.
+   * Devuelve la posición (mundo) del pie de la bombilla y su rotación.
+   */
+  private bombillaPose() {
+    const mp = this.mateParts();
+    const lean = 0.5;
+    // Punto de apoyo: el borde interno de la boca, del lado de la persona
+    const rimR = radiusAt(mp.profile, mp.top) * 0.86;
+    const rest = new THREE.Vector3(rimR, mp.top, 0);
+    // El pie queda bien enterrado en la yerba, pero siempre asoma por encima
+    // del borde un buen tramo (la boquilla y, en las curvas, toda la curva)
+    const length = this.bombillaLength(this.selected().bombilla.group);
+    const maxAlong = Math.max(0.04, length - 0.09);
+    let footY = Math.max(mp.profile[0].y + 0.012, this.yerbaY(mp) - 0.075);
+    footY = Math.max(footY, mp.top - maxAlong * Math.cos(lean));
+    const along = (mp.top - footY) / Math.cos(lean);
+    const foot = rest
+      .clone()
+      .add(new THREE.Vector3(-Math.sin(lean), -Math.cos(lean), 0).multiplyScalar(along));
+    const base = mp.holeFrame.localToWorld(foot);
+    // La bombilla crece en +Y y su curva se dobla hacia +X; en el marco del
+    // hueco, +X es hacia la persona.
+    const quat = mp.holeFrame
+      .getWorldQuaternion(new THREE.Quaternion())
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -lean));
+    return { base, quat };
+  }
+
+  private bombillaLengths = new WeakMap<THREE.Object3D, number>();
+
+  /** Largo de la bombilla (de la cuchara a la boquilla), medido en su modelo. */
+  private bombillaLength(group: THREE.Object3D) {
+    const cached = this.bombillaLengths.get(group);
+    if (cached !== undefined) return cached;
+    group.updateMatrixWorld(true);
+    const toLocal = group.matrixWorld.clone().invert();
+    const box = new THREE.Box3();
+    const tmp = new THREE.Box3();
+    group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      // Las cajas invisibles para los clicks no cuentan
+      if (!mesh.isMesh || !mesh.visible || (mesh.material as THREE.Material).visible === false)
+        return;
+      mesh.geometry.computeBoundingBox();
+      const bb = mesh.geometry.boundingBox;
+      if (!bb) return;
+      tmp.copy(bb).applyMatrix4(toLocal.clone().multiply(mesh.matrixWorld));
+      box.union(tmp);
+    });
+    const length = box.isEmpty() ? 0.2 : box.max.y - Math.max(0, box.min.y);
+    this.bombillaLengths.set(group, length);
+    return length;
+  }
+
+  private bombillaAxis(quat: THREE.Quaternion) {
+    return new THREE.Vector3(0, 1, 0).applyQuaternion(quat);
   }
 
   /**
@@ -1567,10 +1662,11 @@ export class MateEngine {
    */
   private pourPoint(extraY = 0) {
     if (this.bombillaAnim !== 'done') return this.holePoint(extraY);
-    const mate = this.selected().mate;
-    const mp = mate.mate!;
+    const mp = this.mateParts();
     const r = radiusAt(mp.profile, this.yerbaY(mp)) * 0.9;
-    return mate.group.localToWorld(new THREE.Vector3(r * 0.3, mp.top + extraY, r * 0.4));
+    // En el hueco, al costado de la bombilla del lado por donde llega el termo
+    // (en este marco, −Z es la derecha de la persona)
+    return mp.holeFrame.localToWorld(new THREE.Vector3(r * 0.4, mp.top + extraY, -r * 0.42));
   }
 
   private yerbaY(mp: MateParts) {
@@ -1623,6 +1719,7 @@ export class MateEngine {
     const prep = portrait ? 58 : 53;
     const base = this.s.phase === 'choose' ? (this.s.focus ? focusFov : overview) : prep;
     this.fovT = portrait ? Math.min(base * 1.3, 80) : base;
+    if (this.debugFov) this.fovT = this.debugFov;
     this.yaw = damp(this.yaw, this.yawT, 5, dt);
     this.pitch = damp(this.pitch, this.pitchT, 5, dt);
     this.camera.fov = damp(this.camera.fov, this.fovT, 4, dt);
@@ -1728,12 +1825,21 @@ export class MateEngine {
         this.s.tiltDeg = Math.min(85, this.s.tiltDeg + 42 * dt);
         this.dirty = true;
         if (this.s.tiltDeg > 65 && Math.random() < 0.5) {
-          const lip = mate.group.localToWorld(new THREE.Vector3(-0.04, mp.top, 0));
-          this.yerbaFx.spawn(lip, new THREE.Vector3(-0.2, 0, 0), TABLE_Y);
+          const lip = mp.holeFrame.localToWorld(new THREE.Vector3(-0.04, mp.top, 0));
+          const out = new THREE.Vector3(-0.2, 0, 0).applyQuaternion(
+            mp.holeFrame.getWorldQuaternion(new THREE.Quaternion())
+          );
+          this.yerbaFx.spawn(lip, out, TABLE_Y);
         }
       }
       const tiltRad = THREE.MathUtils.degToRad(holding ? this.s.tiltDeg : 0);
-      mate.tQuat.copy(quatZ(tiltRad, 0.25));
+      // Se inclina hacia el lado de la montañita (lejos de la persona): la yerba
+      // se junta al fondo y del lado de quien toma queda el hueco.
+      mate.tQuat
+        .copy(quatZ(0, MATE_YAW))
+        .multiply(HOLE_FRAME)
+        .multiply(quatZ(tiltRad))
+        .multiply(HOLE_FRAME.clone().invert());
       mp.yerbaPivot.rotation.z = -tiltRad * 0.5;
     } else {
       mp.yerbaPivot.rotation.z = damp(mp.yerbaPivot.rotation.z, this.slope, 6, dt);
@@ -1767,8 +1873,12 @@ export class MateEngine {
         this.dirty = true;
         if (st !== 'cebar') this.wet = Math.max(this.wet, Math.min(1, this.s.meter * 1.4));
         if (st === 'cebar' && this.s.meter > 1) {
-          const lip = mate.group.localToWorld(new THREE.Vector3(0.045, mp.top, 0));
-          this.dropFx.spawn(lip, new THREE.Vector3(0.15, 0, (Math.random() - 0.5) * 0.1), TABLE_Y);
+          // Rebalsa por el lado del hueco, hacia la persona
+          const lip = mp.holeFrame.localToWorld(new THREE.Vector3(0.045, mp.top, 0));
+          const out = new THREE.Vector3(0.15, 0, (Math.random() - 0.5) * 0.1).applyQuaternion(
+            mp.holeFrame.getWorldQuaternion(new THREE.Quaternion())
+          );
+          this.dropFx.spawn(lip, out, TABLE_Y);
           if (this.stepTimer > 0) {
             this.toast('¡Se rebalsa! Soltá.', 'warn');
             this.stepTimer = -1.5;
@@ -1824,9 +1934,7 @@ export class MateEngine {
     if (st === 'bombilla' && this.bombillaAnim === 'lift') {
       if (sel.bombilla.group.position.distanceTo(sel.bombilla.tPos) < 0.01) {
         this.bombillaAnim = 'insert';
-        const p = this.holePoint(0);
-        p.y = mate.group.localToWorld(new THREE.Vector3(0, this.yerbaY(mp) - 0.07, 0)).y;
-        sel.bombilla.tPos.copy(p);
+        sel.bombilla.tPos.copy(this.bombillaPose().base);
       }
     } else if (st === 'bombilla' && this.bombillaAnim === 'insert') {
       if (sel.bombilla.group.position.distanceTo(sel.bombilla.tPos) < 0.004) {
@@ -1894,7 +2002,11 @@ export class MateEngine {
   private waterY(mp: MateParts) {
     const yY = this.yerbaY(mp);
     const r = radiusAt(mp.profile, yY) * 0.9;
-    const holeY = yY - 0.38 * r * Math.tan(Math.abs(this.slope));
+    // Fondo del pozo de la yerba (ver `yerbaMoundGeometry`): la pendiente baja
+    // ese lado y la montañita formada le suma la hondura del pozo.
+    const scale = r * 0.9;
+    const formed = clamp(Math.abs(this.slope) / FULL_MOUND_SLOPE, 0, 1);
+    const holeY = yY - scale * (0.62 * Math.tan(Math.abs(this.slope)) + 0.62 * formed);
     return holeY + this.waterShown * (mp.top * 0.96 - holeY);
   }
 
