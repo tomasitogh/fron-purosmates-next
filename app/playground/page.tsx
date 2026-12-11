@@ -8,9 +8,9 @@ const baseUrl = getBaseUrl();
 const url = `${baseUrl}/playground`;
 
 export const metadata: Metadata = {
-  title: 'Cebá tu mate: juego 3D para aprender a cebar mate',
+  title: 'Juego de cebar mate en 3D gratis: Cebá tu mate',
   description:
-    'Juego 3D gratis: elegí termo, mate, bombilla y yerba, y cebá un mate paso a paso como se hace de verdad. Poné a prueba tu pulso matero y compartí tu puntaje.',
+    'Juego de cebar mate en 3D, gratis y sin descargas: elegí termo, mate, bombilla y yerba, y cebá un mate paso a paso. Poné a prueba tu pulso matero.',
   alternates: { canonical: '/playground' },
   openGraph: {
     title: 'Cebá tu mate en 3D | Puros Mates',
@@ -38,6 +38,8 @@ export default function PlaygroundPage() {
             {
               '@type': 'VideoGame',
               name: 'Cebá tu mate',
+              alternateName: ['Juego de cebar mate', 'Juego del mate 3D'],
+              keywords: 'juego de cebar mate, cebar un mate, juego del mate, juego de mate 3D',
               url,
               inLanguage: 'es-AR',
               description:
@@ -73,7 +75,13 @@ export default function PlaygroundPage() {
       <noscript>
         <p style={{ padding: 24 }}>
           Este juego necesita JavaScript. Mientras tanto, leé{' '}
-          <Link href="/blog/como-cebar-un-mate-paso-a-paso">cómo cebar un mate paso a paso</Link>.
+          <Link href="/blog/como-cebar-un-mate-paso-a-paso">cómo cebar un mate paso a paso</Link>,{' '}
+          <Link href="/blog/juego-de-cebar-mate-online-gratis">cómo es el juego de cebar mate</Link>{' '}
+          y{' '}
+          <Link href="/blog/como-sacar-100-puntos-en-el-juego-de-cebar-mate">
+            cómo sacar 100 puntos
+          </Link>
+          .
         </p>
       </noscript>
     </>

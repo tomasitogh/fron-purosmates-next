@@ -25,6 +25,7 @@ export function GET() {
 - [Regalos empresariales](${base}/regalos-empresariales): mates con logo para empresas
 - [Nosotros y preguntas frecuentes](${base}/nosotros): historia, cómo pedir, cómo curar y cuidar un mate
 - [Guía del mate](${base}/guia-del-mate): todas las preguntas sobre mates con su respuesta directa (curado, materiales, tipos, virolas, cebado, regalos)
+- [Cebá tu mate, juego 3D de cebar mate](${base}/playground): juego gratis en el navegador para aprender a cebar un mate paso a paso (elegir termo, mate, bombilla y yerba; puntaje de 0 a 100)
 - [Rincón Matero](${base}/rincon-matero): guía de curado, temperatura del agua y reglas de la ronda
 
 ## Comparativas
