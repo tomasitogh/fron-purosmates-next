@@ -1,8 +1,9 @@
 /**
  * Camionero e imperial clásicos, modelados a partir de videos de los mates
- * reales: calabaza forrada en cuero, con 4 costuras en relieve que bajan hasta
- * 4 patas de tiento (se cruzan en X por debajo) y virola de acero inoxidable.
- * El imperial suma la guarda de alpaca grabada con flores.
+ * reales: calabaza forrada en cuero con una sola costura en relieve, de la
+ * virola a una pata. Las 4 patas son aletas planas de cuero (las pinzas de
+ * abajo, cosidas en V) que se cruzan por debajo, y la virola es de acero
+ * inoxidable. El imperial suma la guarda de alpaca con acanto cincelado.
  *
  * Medidas reales (metros): camionero 11,8 cm de alto y 10 de ancho; imperial
  * 12 cm de alto y 11,3 de ancho.
@@ -14,30 +15,53 @@ import { canvasTexture, rng } from './models';
 type Palette = {
   /** Color base del cuero. */
   base: string;
-  /** Zonas estiradas y gastadas (más claras). */
+  /** Zonas gastadas del teñido a mano (más claras). */
   light: string;
-  /** Pliegues, costuras y bordes (más oscuros). */
+  /** Sombras del teñido: arriba, abajo y en los pliegues. */
   dark: string;
+  /** Aletas (patas) y cordones: el canto del cuero, lustrado. */
+  fin: string;
   thread: string;
 };
 
 const PALETTES: Record<string, Palette> = {
-  // Marrón rojizo claro del camionero del video, con zonas color suela
-  marron: { base: '#7a3c1d', light: '#b8743a', dark: '#3f1c0d', thread: '#eadfc8' },
-  // Chocolate casi negro, con un toque rojizo, del imperial del video
-  chocolate: { base: '#2a1611', light: '#4b2a1f', dark: '#140a07', thread: '#d9c7b5' },
-  negro: { base: '#1c1a19', light: '#34302d', dark: '#0c0b0b', thread: '#d2cabd' },
+  // Marrón rojizo (borravino clarito) con zonas color suela, como el del video
+  marron: {
+    base: '#6a3016',
+    light: '#b8763c',
+    dark: '#36170a',
+    fin: '#a5672f',
+    thread: '#ece3cf',
+  },
+  // Chocolate casi negro con un fondo bordó, muy lustrado
+  chocolate: {
+    base: '#2b1511',
+    light: '#45231b',
+    dark: '#140907',
+    fin: '#3a1b14',
+    thread: '#bba487',
+  },
+  negro: { base: '#1c1a19', light: '#302c29', dark: '#0b0a0a', fin: '#24201e', thread: '#cfc6b8' },
 };
 
 type Spec = {
   /** Perfil exterior del cuerpo: [radio, altura], de abajo hacia la boca. */
   outer: [number, number][];
-  /** Ángulo de la primera pata (0 = de frente). */
-  legPhase: number;
+  /** Ángulo de la costura (0 = de frente). Las patas van cada 90° desde ahí. */
+  seamAngle: number;
   /** Virola de acero: radio de la boca, radio de afuera, alto del borde y tope. */
   virola: { inner: number; outer: number; bottom: number; top: number };
   /** Guarda de alpaca grabada (imperial): desde y hasta qué altura. */
   guarda?: { from: number; to: number; r: number };
+  /**
+   * Patas: hasta dónde sube la aleta sobre el cuerpo, dónde apoya (radio del
+   * pie), su espesor y desde qué altura baja la pinza cosida.
+   */
+  fin: { top: number; foot: number; thick: number; dart: number };
+  /** Altura de la panza sobre la mesa (las patas la levantan). */
+  lift: number;
+  /** Cuánto se hunde el cuero en cada pinza (los 4 gajos de abajo). */
+  pinch: number;
   /** Brillo del cuero (capa lustrada). */
   gloss: number;
   seed: number;
@@ -60,9 +84,12 @@ const SPECS = {
       [0.0458, 0.112],
       [0.0466, 0.115],
     ],
-    legPhase: Math.PI / 4,
+    seamAngle: -Math.PI / 4,
     virola: { inner: 0.0365, outer: 0.0497, bottom: 0.1122, top: 0.1178 },
-    gloss: 0.55,
+    fin: { top: 0.027, foot: 0.048, thick: 0.004, dart: 0.048 },
+    lift: 0.013,
+    pinch: 0.085,
+    gloss: 0.5,
     seed: 301,
   },
   imperial: {
@@ -73,17 +100,20 @@ const SPECS = {
       [0.0498, 0.0265],
       [0.0558, 0.041],
       [0.0566, 0.053],
-      [0.0546, 0.0645],
-      [0.0516, 0.072],
-      [0.0494, 0.0775],
-      [0.0488, 0.085],
+      [0.0548, 0.0655],
+      [0.0525, 0.0755],
+      [0.0503, 0.0825],
+      [0.049, 0.088],
       [0.0488, 0.1],
       [0.0488, 0.112],
     ],
-    legPhase: 0,
-    virola: { inner: 0.0405, outer: 0.0518, bottom: 0.1055, top: 0.1198 },
-    guarda: { from: 0.0775, to: 0.1058, r: 0.0503 },
-    gloss: 0.8,
+    seamAngle: -Math.PI / 4,
+    virola: { inner: 0.0408, outer: 0.0524, bottom: 0.1078, top: 0.12 },
+    guarda: { from: 0.0862, to: 0.1082, r: 0.0516 },
+    fin: { top: 0.026, foot: 0.052, thick: 0.004, dart: 0.046 },
+    lift: 0.012,
+    pinch: 0.08,
+    gloss: 0.9,
     seed: 401,
   },
 } satisfies Record<string, Spec>;
@@ -103,7 +133,11 @@ function radiusOf(pts: THREE.Vector2[], y: number) {
   return pts[pts.length - 1].x;
 }
 
-/** Cuero lustrado: base, paneles más claros donde se estira y pliegues oscuros. */
+/**
+ * Cuero teñido a mano y lustrado: nubes más claras donde se gastó el teñido,
+ * sombra contra la virola y abajo, y un poco más oscuro junto a la costura
+ * (u = 0, donde arranca el lathe).
+ */
 function paintLeather(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -114,50 +148,51 @@ function paintLeather(
   ctx.fillStyle = p.base;
   ctx.fillRect(0, 0, w, h);
   const r = rng(seed);
-  // Panel claro en el medio de cada gajo, sobre todo en la panza
-  for (let k = 0; k < 4; k++) {
-    for (const off of [-1, 0, 1]) {
-      const cx = ((k + 0.5) / 4 + off) * w;
-      const g = ctx.createRadialGradient(cx, h * 0.62, 4, cx, h * 0.6, w * 0.13);
+  // Nubes claras grandes (envejecido), más en la panza
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w;
+    const y = h * (0.25 + r() * 0.55);
+    const rad = w * (0.05 + r() * 0.09);
+    for (const off of [-w, 0, w]) {
+      const g = ctx.createRadialGradient(x + off, y, 2, x + off, y, rad);
       g.addColorStop(0, p.light);
       g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.22 + r() * 0.28;
       ctx.fillStyle = g;
-      ctx.fillRect(cx - w * 0.15, 0, w * 0.3, h);
+      ctx.fillRect(x + off - rad, y - rad, rad * 2, rad * 2);
     }
   }
-  ctx.globalAlpha = 1;
-  // Manchas del teñido a mano
-  for (let i = 0; i < 160; i++) {
-    ctx.fillStyle = r() > 0.5 ? p.light : p.dark;
-    ctx.globalAlpha = 0.05 + r() * 0.12;
+  // Manchas chicas del teñido
+  for (let i = 0; i < 220; i++) {
+    ctx.fillStyle = r() > 0.45 ? p.light : p.dark;
+    ctx.globalAlpha = 0.04 + r() * 0.1;
     ctx.beginPath();
-    ctx.ellipse(r() * w, r() * h, 8 + r() * 50, 5 + r() * 26, r() * 3, 0, 7);
+    ctx.ellipse(r() * w, r() * h, 4 + r() * 30, 3 + r() * 16, r() * 3, 0, 7);
     ctx.fill();
   }
-  // Más oscuro contra las costuras (u = k/4) y en los pliegues de abajo
-  for (let k = 0; k <= 4; k++) {
-    const cx = (k / 4) * w;
-    const g = ctx.createLinearGradient(cx - w * 0.06, 0, cx + w * 0.06, 0);
+  // Sombra arriba (contra la virola) y abajo (los gajos)
+  const v = ctx.createLinearGradient(0, 0, 0, h);
+  v.addColorStop(0, p.dark);
+  v.addColorStop(0.14, 'rgba(0,0,0,0)');
+  v.addColorStop(0.72, 'rgba(0,0,0,0)');
+  v.addColorStop(1, p.dark);
+  ctx.globalAlpha = 0.75;
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, w, h);
+  // Junto a la costura
+  for (const cx of [0, w]) {
+    const g = ctx.createLinearGradient(cx - w * 0.04, 0, cx + w * 0.04, 0);
     g.addColorStop(0, 'rgba(0,0,0,0)');
     g.addColorStop(0.5, p.dark);
     g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.45;
     ctx.fillStyle = g;
-    ctx.fillRect(cx - w * 0.06, 0, w * 0.12, h);
+    ctx.fillRect(cx - w * 0.04, 0, w * 0.08, h);
   }
-  const v = ctx.createLinearGradient(0, 0, 0, h);
-  v.addColorStop(0, p.dark);
-  v.addColorStop(0.08, 'rgba(0,0,0,0)');
-  v.addColorStop(0.82, 'rgba(0,0,0,0)');
-  v.addColorStop(1, p.dark);
-  ctx.globalAlpha = 0.6;
-  ctx.fillStyle = v;
-  ctx.fillRect(0, 0, w, h);
   ctx.globalAlpha = 1;
   // Poros finos
-  for (let i = 0; i < 2200; i++) {
-    ctx.fillStyle = r() > 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(255,240,220,0.06)';
+  for (let i = 0; i < 2600; i++) {
+    ctx.fillStyle = r() > 0.5 ? 'rgba(0,0,0,0.14)' : 'rgba(255,240,220,0.05)';
     ctx.fillRect(r() * w, r() * h, 1 + r(), 1 + r());
   }
 }
@@ -181,109 +216,149 @@ function paintInside(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /**
- * Guarda de alpaca: follaje grabado que cubre toda la banda (dos ramas que se
- * entrelazan, con hojas y rulos), relieve claro sobre fondo picado oscuro.
+ * Guarda de alpaca: follaje de acanto cincelado (hojas grandes dentadas con
+ * nervaduras, tallos que se enroscan en espiral) y abajo una hilera de
+ * puntitos entre dos filetes. Plata clara en relieve, contorno y fondo picado
+ * más oscuros (el canvas también hace de mapa de relieve).
  */
 function paintGuarda(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  // Fondo picado (lo hundido del grabado)
-  ctx.fillStyle = '#4b4944';
-  ctx.fillRect(0, 0, w, h);
   const r = rng(91);
-  for (let i = 0; i < 14000; i++) {
-    const v = r() > 0.5 ? 60 : 150;
-    ctx.fillStyle = `rgba(${v},${v},${v - 6},0.35)`;
-    ctx.fillRect(r() * w, r() * h, 1.5, 1.5);
+  // Fondo: plata mate picada
+  ctx.fillStyle = '#b9b4a6';
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26000; i++) {
+    ctx.fillStyle = r() > 0.5 ? 'rgba(60,57,50,0.35)' : 'rgba(210,206,196,0.3)';
+    ctx.fillRect(r() * w, r() * h * 0.84, 1.4, 1.4);
   }
-  const relief = '#e4e3de';
-  const edge = 'rgba(38,37,33,0.85)';
-  // Filetes lisos arriba y abajo
-  ctx.fillStyle = relief;
-  ctx.fillRect(0, 0, w, h * 0.07);
-  ctx.fillRect(0, h * 0.93, w, h * 0.07);
-  const waves = 10;
-  const seg = w / waves;
-  const stem = (phase: number) => (x: number) =>
-    h * 0.5 + Math.sin((x / w) * waves * Math.PI * 2 + phase) * h * 0.3;
-  /** Hoja alargada en relieve, con nervadura. */
-  const leaf = (x: number, y: number, len: number, wid: number, rot: number) => {
+  const relief = '#ece9e1';
+  const line = 'rgba(48,45,38,0.9)';
+  const bandH = h * 0.82;
+
+  /** Hoja de acanto: lanceolada, con dientes, nervio central y estrías. */
+  const leaf = (x: number, y: number, len: number, wid: number, rot: number, bend: number) => {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
+    const pts: [number, number][] = [];
+    const N = 28;
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 0; i <= N; i++) {
+        const t = side > 0 ? i / N : 1 - i / N;
+        const env = Math.sin(Math.PI * Math.pow(t, 0.8)) * wid;
+        const tooth = i % 4 < 2 ? 1 : 0.62;
+        const cy = bend * t * t * len;
+        pts.push([t * len, cy + side * env * tooth]);
+      }
+    }
     ctx.beginPath();
-    ctx.moveTo(-len / 2, 0);
-    ctx.quadraticCurveTo(0, -wid, len / 2, 0);
-    ctx.quadraticCurveTo(0, wid, -len / 2, 0);
+    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.closePath();
     ctx.fillStyle = relief;
     ctx.fill();
-    ctx.strokeStyle = edge;
+    ctx.strokeStyle = line;
     ctx.lineWidth = 1.6;
     ctx.stroke();
+    // Nervio central y estrías
     ctx.beginPath();
-    ctx.moveTo(-len / 2, 0);
-    ctx.lineTo(len / 2.4, 0);
-    ctx.lineWidth = 1.1;
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const px = t * len;
+      const py = bend * t * t * len;
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.lineWidth = 1.3;
     ctx.stroke();
+    ctx.lineWidth = 0.9;
+    for (let i = 2; i < 12; i++) {
+      const t = i / 13;
+      const px = t * len;
+      const py = bend * t * t * len;
+      const env = Math.sin(Math.PI * Math.pow(t, 0.8)) * wid * 0.75;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + len * 0.05, py + side * env);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   };
-  // Hileras de hojitas contra los filetes, para que el grabado llene la banda
-  for (const [y, dir] of [
-    [h * 0.15, 1],
-    [h * 0.85, -1],
-  ] as const) {
-    for (let x = seg * 0.1; x < w; x += seg * 0.2) {
-      leaf(x, y, seg * 0.16, h * 0.06, dir * (0.5 + r() * 0.3));
-    }
-  }
-  for (const phase of [0, Math.PI]) {
-    const yAt = stem(phase);
-    // Tallo
-    ctx.strokeStyle = relief;
-    ctx.lineWidth = 7;
+  /** Tallo que termina en espiral. */
+  const curl = (x: number, y: number, rad: number, turns: number, dir: number) => {
     ctx.beginPath();
-    for (let x = 0; x <= w; x += 3) {
-      if (x === 0) ctx.moveTo(x, yAt(x));
-      else ctx.lineTo(x, yAt(x));
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const ang = dir * t * turns * Math.PI * 2;
+      const rr = rad * (1 - t * 0.85);
+      const px = x + Math.cos(ang) * rr;
+      const py = y + Math.sin(ang) * rr;
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
     }
+    ctx.strokeStyle = relief;
+    ctx.lineWidth = 4.5;
     ctx.stroke();
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
-    // Hojas y rulos a lo largo del tallo
-    for (let k = 0; k < waves; k++) {
-      for (let j = 0; j < 4; j++) {
-        const x = (k + (j + 0.5) / 4) * seg;
-        const y = yAt(x);
-        const slope = Math.atan2(yAt(x + 2) - yAt(x - 2), 4);
-        const side = j % 2 === 0 ? -1 : 1;
-        leaf(
-          x + Math.cos(slope + side * 0.9) * seg * 0.09,
-          y + Math.sin(slope + side * 0.9) * seg * 0.09,
-          seg * (0.28 + r() * 0.06),
-          h * 0.1,
-          slope + side * (0.7 + r() * 0.4)
-        );
-      }
-      // Rulo en la cresta de cada onda
-      const cx = (k + 0.25) * seg + (phase ? seg / 2 : 0);
-      const cy = yAt(cx);
-      const up = Math.sin((cx / w) * waves * Math.PI * 2 + phase) > 0 ? 1 : -1;
-      ctx.strokeStyle = relief;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(cx, cy - up * h * 0.13, h * 0.07, 0, Math.PI * 1.7);
-      ctx.stroke();
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
+  };
+
+  // Tallo principal ondulado de punta a punta (va abajo de las hojas)
+  const reps = 8;
+  const seg = w / reps;
+  const stemY = (x: number) => bandH * 0.5 + Math.sin((x / seg) * Math.PI * 2) * bandH * 0.2;
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += 3) {
+    if (x) ctx.lineTo(x, stemY(x));
+    else ctx.moveTo(x, stemY(x));
   }
-  // Brillo suave del metal arriba y abajo
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(255,255,255,0.18)');
-  g.addColorStop(0.5, 'rgba(0,0,0,0.06)');
-  g.addColorStop(1, 'rgba(255,255,255,0.12)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = relief;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  for (let k = 0; k < reps; k++) {
+    const x0 = k * seg;
+    // Rulos en los huecos de arriba y de abajo
+    curl(x0 + seg * 0.72, bandH * 0.24, bandH * 0.15, 1.5, 1);
+    curl(x0 + seg * 0.22, bandH * 0.78, bandH * 0.14, 1.5, -1);
+    // Dos hojas grandes de acanto por onda, una hacia arriba y otra hacia abajo
+    leaf(x0 + seg * 0.02, stemY(x0 + seg * 0.02), seg * 0.52, bandH * 0.36, -0.5, -0.18);
+    leaf(x0 + seg * 0.5, stemY(x0 + seg * 0.5), seg * 0.52, bandH * 0.36, 0.5, 0.18);
+    // Hojas medianas que llenan
+    leaf(x0 + seg * 0.28, stemY(x0 + seg * 0.28), seg * 0.34, bandH * 0.22, 1.05 + r() * 0.2, 0.25);
+    leaf(
+      x0 + seg * 0.78,
+      stemY(x0 + seg * 0.78),
+      seg * 0.34,
+      bandH * 0.22,
+      -1.05 - r() * 0.2,
+      -0.25
+    );
+    leaf(x0 + seg * 0.12, stemY(x0 + seg * 0.12), seg * 0.24, bandH * 0.16, 2.2, 0.2);
+    leaf(x0 + seg * 0.62, stemY(x0 + seg * 0.62), seg * 0.24, bandH * 0.16, -2.2, -0.2);
+    leaf(x0 + seg * 0.36, bandH * 0.12, seg * 0.26, bandH * 0.13, 0.12, 0.15);
+    leaf(x0 + seg * 0.86, bandH * 0.88, seg * 0.26, bandH * 0.13, -0.12, -0.15);
+  }
+
+  // Borde de abajo: filete, hilera de puntitos y filete
+  ctx.fillStyle = '#d3cfc4';
+  ctx.fillRect(0, h * 0.84, w, h * 0.16);
+  ctx.fillStyle = line;
+  ctx.fillRect(0, h * 0.845, w, 1.5);
+  ctx.fillRect(0, h * 0.975, w, 1.5);
+  const dot = h * 0.036;
+  for (let x = dot; x < w; x += dot * 2.7) {
+    ctx.beginPath();
+    ctx.arc(x, h * 0.91, dot, 0, Math.PI * 2);
+    ctx.fillStyle = relief;
+    ctx.fill();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
 }
 
 /**
@@ -336,22 +411,29 @@ function strapGeometry(
 export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
   const spec: Spec = SPECS[style];
   const g = new THREE.Group();
-  const curve = new THREE.SplineCurve(spec.outer.map(([x, y]) => new THREE.Vector2(x, y)));
+  // El perfil se mide desde la panza: lo subimos para que apoye sobre las patas
+  const y0 = spec.outer[0][1];
+  const yT = spec.outer[spec.outer.length - 1][1];
+  const curve = new THREE.SplineCurve(
+    spec.outer.map(
+      ([x, y]) => new THREE.Vector2(x, spec.lift + ((y - y0) * (yT - spec.lift)) / (yT - y0))
+    )
+  );
   const outer = curve.getSpacedPoints(64);
   const rb = (y: number) => radiusOf(outer, y);
-  /** Altura de la panza por debajo, a una distancia del centro. */
-  const under = (d: number) => {
-    for (let i = 1; i < outer.length; i++) {
-      if (outer[i].x >= d) {
-        const a = outer[i - 1];
-        const b = outer[i];
-        return a.y + ((b.y - a.y) * (d - a.x)) / Math.max(b.x - a.x, 1e-6);
-      }
-    }
-    return outer[0].y;
-  };
   const { virola } = spec;
   const top = virola.top;
+  /** Hundimiento de las pinzas: 1 en la panza, menos cerca de cada pata. */
+  const pinchAt = (a: number, y: number) => {
+    const Q = Math.PI / 2;
+    const m = (((a - spec.seamAngle) % Q) + Q) % Q;
+    // Distancia angular a la pata más cercana
+    const near = Math.exp(-Math.pow(Math.min(m, Q - m) / 0.2, 2));
+    const t = Math.min(1, Math.max(0, (spec.fin.dart - y) / (spec.fin.dart - 0.012)));
+    return 1 - spec.pinch * near * t * t * (3 - 2 * t);
+  };
+  /** Radio del cuero a una altura y un ángulo (con los gajos de abajo). */
+  const bodyR = (a: number, y: number) => rb(y) * pinchAt(a, y);
 
   // ── Cuero ──
   let palette = PALETTES[colorId] ?? PALETTES.negro;
@@ -363,18 +445,34 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     clearcoat: spec.gloss,
     clearcoatRoughness: 0.28,
   });
-  const strapMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(palette.base).lerp(new THREE.Color(palette.dark), 0.35),
+  // Cordones y aletas: cuero doblado, de canto lustrado
+  const finMat = new THREE.MeshPhysicalMaterial({
+    color: palette.fin,
     roughness: 0.5,
     clearcoat: spec.gloss * 0.8,
     clearcoatRoughness: 0.3,
   });
+  // Cordón de la costura: el mismo cuero, doblado y más oscuro
+  const leatherEdgeMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(palette.base).lerp(new THREE.Color(palette.dark), 0.35),
+    roughness: 0.5,
+    clearcoat: spec.gloss,
+    clearcoatRoughness: 0.28,
+  });
   const threadMat = new THREE.MeshStandardMaterial({ color: palette.thread, roughness: 0.8 });
-  g.add(new THREE.Mesh(new THREE.LatheGeometry(outer, 96), leatherMat));
+  // El lathe arranca en la costura, así su unión queda escondida abajo del cordón
+  const bodyGeo = new THREE.LatheGeometry(outer, 128, spec.seamAngle);
+  const bp = bodyGeo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < bp.count; i++) {
+    const k = pinchAt(Math.atan2(bp.getX(i), bp.getZ(i)), bp.getY(i));
+    bp.setXYZ(i, bp.getX(i) * k, bp.getY(i), bp.getZ(i) * k);
+  }
+  bodyGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(bodyGeo, leatherMat));
 
   // ── Interior de calabaza (lo que se ve por la boca) ──
   const cavity: THREE.Vector2[] = [];
-  const floorY = spec.outer[0][1] + 0.009;
+  const floorY = spec.lift + 0.009;
   for (let i = 0; i <= 40; i++) {
     const y = floorY + ((top - 0.001 - floorY) * i) / 40;
     let r = Math.max(0.004, rb(y) - 0.0065);
@@ -417,14 +515,15 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
   // ── Guarda de alpaca grabada (imperial) ──
   if (spec.guarda) {
     const { from, to, r } = spec.guarda;
-    const tex = canvasTexture(2048, 256, paintGuarda);
+    // Proporción de la banda (alto 2,2 cm, vuelta de ~32 cm)
+    const tex = canvasTexture(3072, 224, paintGuarda);
     const alpaca = new THREE.MeshStandardMaterial({
       map: tex,
       bumpMap: tex,
-      bumpScale: 1.6,
-      color: '#f2f2ee',
-      metalness: 1,
-      roughness: 0.3,
+      bumpScale: 2.2,
+      color: '#ffffff',
+      metalness: 0.85,
+      roughness: 0.38,
       side: THREE.DoubleSide,
     });
     const band = [
@@ -441,8 +540,11 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     g.add(new THREE.Mesh(geo, alpaca));
   }
 
-  // ── Costuras, patas y pespuntes ──
-  const stitchGeo = new THREE.CapsuleGeometry(0.0004, 0.0017, 2, 6);
+  // ── Costura, pinzas y patas ──
+  // Una sola costura en relieve baja de la virola hasta una pata. Las 4 patas
+  // son aletas planas de cuero (la pinza de abajo, doblada hacia afuera) que se
+  // juntan por debajo en cruz; arriba de cada aleta, la pinza cosida en V.
+  const stitchGeo = new THREE.CapsuleGeometry(0.00042, 0.0019, 2, 6);
   const stitches: THREE.Matrix4[] = [];
   const yAxis = new THREE.Vector3(0, 1, 0);
   /** Una puntada sobre la superficie, orientada según la costura. */
@@ -451,80 +553,95 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     stitches.push(new THREE.Matrix4().compose(at, q, new THREE.Vector3(1, 1, 1)));
   };
   const onBody = (a: number, y: number, lift = 0) => {
-    const r = rb(y) + lift;
+    const r = bodyR(a, y) + lift;
     return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
   };
-  const seamTop = (spec.guarda?.from ?? virola.bottom) - 0.001;
-  const legRoot = 0.04;
+  const circ = (a: number) => new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+  const { fin } = spec;
+  /** Cordón en relieve sobre el cuero, entre dos alturas. */
+  const ridge = (
+    a: number,
+    from: number,
+    to: number,
+    height: number,
+    thick: number,
+    taper: boolean
+  ) => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 20; i++) {
+      const y = from + ((to - from) * i) / 20;
+      // Se va afinando hacia la punta de la pinza
+      const k = taper ? Math.min(1, (from - y) / 0.012 + 0.25) : 1;
+      pts.push(onBody(a, y, (height * k) / 2 - 0.0004));
+    }
+    g.add(
+      new THREE.Mesh(
+        strapGeometry(new THREE.CatmullRomCurve3(pts), circ(a), thick, height),
+        leatherEdgeMat
+      )
+    );
+  };
+  /** Pespunte paralelo a una línea del cuerpo, a cierta distancia de costado. */
+  const stitchLine = (a: number, from: number, to: number, off: (y: number) => number) => {
+    const len = Math.abs(to - from) * 1.15;
+    const n = Math.max(2, Math.round(len / 0.0052));
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < n; i++) {
+        // Los dos lados van alternados, como el pespunte a mano
+        const t = (i + (side > 0 ? 0.5 : 0)) / n;
+        const y = from + (to - from) * t;
+        const ang = a + (side * off(y)) / Math.max(bodyR(a, y), 0.004);
+        const at = onBody(ang, y, 0.0004);
+        const next = onBody(ang, y + (to - from) * 0.01, 0.0004);
+        stitch(at, next.sub(at));
+      }
+    }
+  };
   for (let k = 0; k < 4; k++) {
-    const a = spec.legPhase + (k * Math.PI) / 2;
-    const radial = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
-    const lateral = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
-
-    // Costura en relieve: dos bordes de cuero que se juntan, de la virola a la pata
-    const seamPts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 16; i++) {
-      const y = seamTop + ((legRoot - seamTop) * i) / 16;
-      seamPts.push(onBody(a, y, 0.0006));
+    const a = spec.seamAngle + (k * Math.PI) / 2;
+    if (k === 0) {
+      // La costura entera: cordón de la virola a la aleta, pespunte a los lados
+      const seamTop = (spec.guarda?.from ?? virola.bottom) - 0.0008;
+      ridge(a, seamTop, fin.top - 0.004, 0.0028, 0.0024, false);
+      stitchLine(a, seamTop - 0.003, fin.top - 0.002, () => 0.0026);
+    } else {
+      // Pinza: el cordón nace fino y crece hasta la aleta
+      ridge(a, fin.dart, fin.top - 0.004, 0.0022, 0.0022, true);
+      stitchLine(a, fin.dart, fin.top - 0.002, (y) => {
+        const t = Math.min(1, Math.max(0, (fin.dart - y) / (fin.dart - fin.top)));
+        return 0.0012 + 0.0019 * Math.sqrt(t);
+      });
     }
-    const seam = new THREE.CatmullRomCurve3(seamPts);
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(seam, 48, 0.0021, 8), strapMat));
-    // Pespunte a los dos lados: puntadas de ~2 mm cada ~4,5 mm
-    const nSeam = Math.round(seam.getLength() / 0.0045);
-    for (let i = 1; i < nSeam; i++) {
-      const t = i / nSeam;
-      const pt = seam.getPoint(t);
-      const tan = seam.getTangent(t);
-      for (const side of [-1, 1]) {
-        const off = lateral.clone().multiplyScalar(side * 0.0032);
-        const at = pt.clone().add(off);
-        const r = rb(at.y) + 0.0005;
-        const h = Math.hypot(at.x, at.z);
-        at.x *= r / h;
-        at.z *= r / h;
-        stitch(at, tan);
-      }
-    }
+    // Pespunte a los dos lados del pie de la aleta, pegado al cuerpo
+    stitchLine(a, fin.top - 0.002, 0.012, () => fin.thick / 2 + 0.0014);
 
-    // Pata: tira pegada al cuerpo hasta abajo, una puntita que asoma y apoya en
-    // la mesa, y por debajo se cruza con las otras (pegada a la calabaza)
-    const foot = rb(0.012) + 0.0065;
-    const legPts = [
-      [rb(legRoot) + 0.0012, legRoot],
-      [rb(0.028) + 0.0016, 0.028],
-      [rb(0.018) + 0.0022, 0.018],
-      [rb(0.011) + 0.0042, 0.0085],
-      [foot, 0.0028],
-      [foot - 0.006, 0.0024],
-      [0.026, under(0.026) - 0.0018],
-      [0.013, under(0.013) - 0.0018],
-      [0.0, under(0) - 0.0018],
-    ].map(([d, y]) => radial.clone().multiplyScalar(d).setY(y));
-    const legCurve = new THREE.CatmullRomCurve3(legPts);
-    g.add(new THREE.Mesh(strapGeometry(legCurve, lateral, 0.0095, 0.0042), strapMat));
-    // Pespunte por el borde de la pata (la parte que se ve de costado)
-    for (let i = 1; i < 6; i++) {
-      const t = (i / 6) * 0.42;
-      const pt = legCurve.getPoint(t);
-      const tan = legCurve.getTangent(t);
-      for (const side of [-1, 1]) {
-        stitch(pt.clone().addScaledVector(lateral, side * 0.0049), tan);
-      }
-    }
-
-    // Pespunte curvo entre esta pata y la siguiente (borde del cuero de abajo)
-    const u: THREE.Vector3[] = [];
+    // Aleta: placa de cuero en el plano vertical que pasa por el centro
+    const shape = new THREE.Shape();
+    const inner: [number, number][] = [];
     for (let i = 0; i <= 24; i++) {
-      const t = i / 24;
-      const y = 0.036 - Math.sin(t * Math.PI) * 0.016;
-      u.push(onBody(a + t * (Math.PI / 2), y, 0.0004));
+      const y = fin.top - ((fin.top - outer[0].y) * i) / 24;
+      inner.push([Math.max(0, bodyR(a, y) - 0.0018), y]);
     }
-    const uc = new THREE.CatmullRomCurve3(u);
-    const nU = Math.round(uc.getLength() / 0.0045);
-    for (let i = 2; i < nU - 1; i++) {
-      const t = i / nU;
-      stitch(uc.getPoint(t), uc.getTangent(t));
-    }
+    // Canto de afuera: sale del cuerpo, baja casi recto y se redondea al apoyar
+    // Canto de afuera: sale del cuerpo, baja pegado y se abre hacia el pie
+    const rTop = inner[0][0];
+    shape.moveTo(rTop, inner[0][1]);
+    shape.quadraticCurveTo(rTop + 0.004, fin.top * 0.3, fin.foot, 0.0045);
+    shape.quadraticCurveTo(fin.foot + 0.0015, 0, fin.foot - 0.003, 0);
+    shape.lineTo(0, 0);
+    for (let i = inner.length - 1; i >= 0; i--) shape.lineTo(inner[i][0], inner[i][1]);
+    const finGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: fin.thick - 0.001,
+      bevelEnabled: true,
+      bevelThickness: 0.0005,
+      bevelSize: 0.0006,
+      bevelSegments: 2,
+      curveSegments: 16,
+    });
+    finGeo.translate(0, 0, -(fin.thick - 0.001) / 2);
+    const finMesh = new THREE.Mesh(finGeo, finMat);
+    finMesh.rotation.y = a - Math.PI / 2;
+    g.add(finMesh);
   }
   const stitchMesh = new THREE.InstancedMesh(stitchGeo, threadMat, stitches.length);
   stitches.forEach((m, i) => stitchMesh.setMatrixAt(i, m));
@@ -547,7 +664,8 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     leatherMat.map = leatherTex();
     leatherMat.needsUpdate = true;
     old?.dispose();
-    strapMat.color.set(palette.base).lerp(new THREE.Color(palette.dark), 0.35);
+    finMat.color.set(palette.fin);
+    leatherEdgeMat.color.set(palette.base).lerp(new THREE.Color(palette.dark), 0.35);
     threadMat.color.set(palette.thread);
   };
 
