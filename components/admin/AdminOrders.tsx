@@ -14,11 +14,15 @@ import {
 import { fetchAllProductsAdmin } from '@/redux/productSlice';
 import ProductSearchSelect from './ProductSearchSelect';
 import {
+  addFreeItem,
   addOneUnit,
+  isFreeItem,
   itemsTotal,
   itemUnitPrice,
   setCustomization,
   setQuantity,
+  toOrderItemPayload,
+  unitsToOrder,
   type ManualItemRow,
 } from '@/lib/manualOrderItems';
 import type { Product, ProductVariant } from '@/redux/productSlice';
@@ -114,32 +118,40 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
   const [manualItems, setManualItems] = useState<ManualItemRow[]>([]);
   // Elegir un producto en el buscador lo suma directo al pedido (1 unidad).
   const handlePickProduct = (product: Product, variant: ProductVariant) => {
-    const result = addOneUnit(manualItems, {
-      productId: product.id,
-      productName: product.name,
-      variantId: variant.id,
-      variantName: variant.name,
-      variantSku: variant.sku,
-      variantStock: variant.stock,
-      unitPrice: product.price,
-      customizationCost: product.customizationCost || 0,
-      isCustomizable: !!product.isCustomizable,
-      imageUrl: variant.imageUrl || product.images?.[0]?.url,
+    setManualItems(
+      addOneUnit(manualItems, {
+        productId: product.id,
+        productName: product.name,
+        variantId: variant.id,
+        variantName: variant.name,
+        variantSku: variant.sku,
+        variantStock: variant.stock,
+        unitPrice: product.price,
+        customizationCost: product.customizationCost || 0,
+        isCustomizable: !!product.isCustomizable,
+        imageUrl: variant.imageUrl || product.images?.[0]?.url,
+      })
+    );
+  };
+
+  // Ítem libre: algo que no está publicado (ej. una base suelta), con precio a mano.
+  const [freeItem, setFreeItem] = useState({ name: '', price: '', quantity: '1' });
+  const handleAddFreeItem = () => {
+    const result = addFreeItem(manualItems, {
+      name: freeItem.name,
+      unitPrice: freeItem.price.trim() === '' ? Number.NaN : Number(freeItem.price),
+      quantity: Number(freeItem.quantity),
     });
     if (!result.ok) {
       toast.error(result.error);
       return;
     }
     setManualItems(result.items);
+    setFreeItem({ name: '', price: '', quantity: '1' });
   };
 
   const handleManualItemQty = (index: number, quantity: number) => {
-    const result = setQuantity(manualItems, index, quantity);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-    setManualItems(result.items);
+    setManualItems(setQuantity(manualItems, index, quantity));
   };
 
   const handleRemoveManualItem = (index: number) => {
@@ -188,12 +200,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
             paymentMethod: manualForm.paymentMethod,
             sendEmail: manualForm.sendEmail,
             total: manualTotal,
-            items: manualItems.map((item) => ({
-              variantId: item.variantId,
-              quantity: item.quantity,
-              hasCustomization: item.hasCustomization,
-              unitPrice: itemUnitPrice(item),
-            })),
+            items: manualItems.map(toOrderItemPayload),
           },
           getToken,
         })
@@ -202,6 +209,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
       toast.success('¡Pedido manual creado exitosamente!');
       setIsCreateModalOpen(false);
       setManualItems([]);
+      setFreeItem({ name: '', price: '', quantity: '1' });
       setManualForm({
         firstname: '',
         lastname: '',
@@ -745,7 +753,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                         {thumbUrl ? (
                           <Image
                             src={thumbUrl}
-                            alt={item.product?.name ?? ''}
+                            alt={item.product?.name ?? item.customName ?? ''}
                             fill
                             className="rounded object-cover"
                           />
@@ -758,7 +766,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                           className="font-medium text-gray-900"
                           title={item.variantSku} // H2: tooltip con el SKU
                         >
-                          {item.product?.name}
+                          {item.product?.name ?? item.customName ?? 'Producto'}
                           {attrLine}
                         </p>
                         {attrValues.length > 0 && (
@@ -1076,6 +1084,66 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                   Agregar producto
                 </label>
                 <ProductSearchSelect products={products} onPick={handlePickProduct} />
+                <p className="mt-1 text-[11px] text-gray-500">
+                  También podés sumar productos sin stock: quedan marcados «a pedido».
+                </p>
+
+                {/* Ítem libre: algo que no está publicado, con nombre y precio a mano */}
+                <div className="mt-4 rounded-lg border border-dashed border-gray-300 bg-white p-3">
+                  <p className="mb-2 text-xs font-semibold text-gray-700">
+                    Agregar algo que no está en la web
+                  </p>
+                  <div className="grid grid-cols-[1fr_6rem] gap-2 sm:grid-cols-[1fr_8rem_4.5rem_auto]">
+                    <input
+                      type="text"
+                      placeholder="Qué es (ej: Base de cuero del criollo)"
+                      aria-label="Nombre del ítem"
+                      value={freeItem.name}
+                      maxLength={200}
+                      onChange={(e) => setFreeItem({ ...freeItem, name: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddFreeItem();
+                        }
+                      }}
+                      className="col-span-2 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#254642] focus:outline-none sm:col-span-1"
+                    />
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      placeholder="Precio $"
+                      aria-label="Precio por unidad"
+                      value={freeItem.price}
+                      onChange={(e) => setFreeItem({ ...freeItem, price: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddFreeItem();
+                        }
+                      }}
+                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#254642] focus:outline-none"
+                    />
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      aria-label="Cantidad"
+                      title="Cantidad"
+                      value={freeItem.quantity}
+                      onChange={(e) => setFreeItem({ ...freeItem, quantity: e.target.value })}
+                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#254642] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddFreeItem}
+                      className="col-span-2 rounded-lg bg-[#254642] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1b3431] sm:col-span-1"
+                    >
+                      Agregar
+                    </button>
+                  </div>
+                </div>
 
                 {/* Lista de Items Agregados */}
                 <div className="mt-4 space-y-2">
@@ -1090,6 +1158,8 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                     <div className="space-y-2">
                       {manualItems.map((item, idx) => {
                         const itemPrice = itemUnitPrice(item);
+                        const free = isFreeItem(item);
+                        const toOrder = unitsToOrder(manualItems, idx);
                         return (
                           <div
                             key={idx}
@@ -1112,12 +1182,23 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                               )}
                               <div>
                                 <p className="font-semibold text-gray-900">
-                                  {item.productName} — {item.variantName}
+                                  {free
+                                    ? item.productName
+                                    : `${item.productName} — ${item.variantName}`}
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                  ${itemPrice.toLocaleString('es-AR')} c/u · stock{' '}
-                                  {item.variantStock}
+                                  ${itemPrice.toLocaleString('es-AR')} c/u ·{' '}
+                                  {free
+                                    ? 'precio a mano'
+                                    : `stock ${Math.max(0, item.variantStock)}`}
                                 </p>
+                                {toOrder > 0 && (
+                                  <p className="mt-0.5 w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                                    {toOrder === item.quantity
+                                      ? 'Sin stock: a pedido'
+                                      : `${toOrder} a pedido (no hay stock para todas)`}
+                                  </p>
+                                )}
                                 {item.isCustomizable && (
                                   <label className="mt-1 flex w-fit cursor-pointer items-center gap-1.5 text-xs text-gray-700">
                                     <input
