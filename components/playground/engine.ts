@@ -106,6 +106,10 @@ export type EngineCallbacks = {
   onEvent?: (e: EngineEvent) => void;
   /** El navegador no pudo iniciar ni WebGPU ni WebGL 2. */
   onError?: (err: unknown) => void;
+  /** Avance de la compilación de shaders previa al primer cuadro (0–1). */
+  onProgress?: (fraction: number) => void;
+  /** Los shaders están compilados y la escena ya se está dibujando. */
+  onReady?: () => void;
 };
 
 // ─── Constantes de la escena (unidades: metros) ─────────────────────────────
@@ -699,11 +703,14 @@ export class MateEngine {
     this.mobile = mobile;
     // WebGPU si el navegador lo tiene; si no, el mismo renderer cae solo a WebGL 2
     // (mismos materiales y shaders TSL, compilados a GLSL).
+    // En celulares se usa WebGL de entrada: compilar los pipelines de WebGPU ahí
+    // tardaba casi un minuto antes del primer cuadro, y con WebGL se ve igual.
+    // `?webgl` fuerza WebGL en cualquier equipo; `?webgpu` fuerza WebGPU en el celu.
+    const params = new URLSearchParams(window.location.search);
     this.renderer = new THREE.WebGPURenderer({
       antialias: true,
       powerPreference: 'high-performance',
-      // `/playground?webgl` fuerza el respaldo, para probar cómo se ve sin WebGPU
-      forceWebGL: new URLSearchParams(window.location.search).has('webgl'),
+      forceWebGL: params.has('webgl') || (mobile && !params.has('webgpu')),
     });
     this.perf.ratio = Math.min(window.devicePixelRatio, mobile ? 1.75 : 2);
     this.renderer.setPixelRatio(this.perf.ratio);
@@ -777,7 +784,20 @@ export class MateEngine {
       }
     });
     this.pipeline = this.buildPipeline();
-    void this.renderer.setAnimationLoop(this.loop);
+    // Compila todos los shaders antes de arrancar, en paralelo y sin trabar la
+    // página (WebGPU usa la creación asíncrona de pipelines). Si se dejara para
+    // el primer render, se compilarían de a uno bloqueando el hilo principal.
+    const start = () => {
+      if (this.disposed) return;
+      this.cb.onProgress?.(1);
+      void this.renderer.setAnimationLoop(this.loop);
+      this.cb.onReady?.();
+    };
+    this.renderer
+      .compileAsync(this.scene, this.camera, null, (e: ProgressEvent) => {
+        if (e.total > 0) this.cb.onProgress?.(e.loaded / e.total);
+      })
+      .then(start, start);
   }
 
   /**

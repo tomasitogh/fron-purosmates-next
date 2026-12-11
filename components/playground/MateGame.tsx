@@ -114,6 +114,18 @@ function useCompact() {
   );
 }
 
+/**
+ * El motor 3D (Three.js, ~290 KB comprimido) se pide apenas se evalúa este
+ * módulo en el navegador, sin esperar a que React monte el componente: la
+ * descarga arranca en paralelo con la hidratación de la página.
+ */
+let enginePromise: Promise<typeof import('./engine')> | null = null;
+function loadEngine() {
+  enginePromise ??= import('./engine');
+  return enginePromise;
+}
+if (typeof window !== 'undefined') loadEngine().catch(() => undefined);
+
 /** Récord personal guardado en el dispositivo. */
 type Record_ = { best: number | null; isNew: boolean };
 
@@ -123,6 +135,9 @@ export default function MateGame({ challenge = null }: { challenge?: number | nu
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [started, setStarted] = useState(false);
   const [error, setError] = useState(false);
+  /** Avance de la preparación (descarga + shaders); 1 = escena lista. */
+  const [progress, setProgress] = useState(0);
+  const ready = progress >= 1;
   const [hiddenToast, setHiddenToast] = useState<number | null>(null);
   const [gyro, setGyro] = useState(false);
   const [canGyro] = useState(
@@ -144,10 +159,11 @@ export default function MateGame({ challenge = null }: { challenge?: number | nu
     const prevOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
 
-    import('./engine')
+    loadEngine()
       .then(({ MateEngine }) => {
         if (cancelled) return;
         try {
+          setProgress(0.1);
           engineRef.current = new MateEngine(host, {
             onChange: setSnap,
             onEvent: (e) => {
@@ -164,6 +180,9 @@ export default function MateGame({ challenge = null }: { challenge?: number | nu
               console.error('No se pudo iniciar WebGPU/WebGL', err);
               setError(true);
             },
+            // El 10% es la descarga del motor; el resto, la compilación de shaders
+            onProgress: (f) => setProgress(f >= 1 ? 1 : 0.1 + f * 0.85),
+            onReady: () => setProgress(1),
           });
           if (readStored(MUTED_KEY) === '1') {
             setSoundMuted(true);
@@ -667,10 +686,12 @@ export default function MateGame({ challenge = null }: { challenge?: number | nu
               <button
                 type="button"
                 onClick={start}
-                disabled={!snap}
+                disabled={!snap || !ready}
                 className="mt-6 w-full rounded-2xl bg-[#254642] py-4 text-lg font-black text-[#F5F5DC] shadow-lg transition hover:bg-[#1c3632] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
               >
-                {snap ? 'Sentarme a la mesa' : 'Preparando la mesa…'}
+                {snap && ready
+                  ? 'Sentarme a la mesa'
+                  : `Preparando la mesa… ${Math.round(progress * 100)}%`}
               </button>
             )}
             <p className="mt-3 text-center text-xs text-gray-500">
