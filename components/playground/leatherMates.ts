@@ -54,10 +54,10 @@ type Spec = {
   /** Guarda de alpaca grabada (imperial): desde y hasta qué altura. */
   guarda?: { from: number; to: number; r: number };
   /**
-   * Patas: hasta dónde sube la aleta sobre el cuerpo, dónde apoya (radio del
-   * pie), su espesor y desde qué altura baja la pinza cosida.
+   * Patas: altura donde la aleta se despega del cuerpo, cuánto se abre al
+   * bajar hasta la mesa, su espesor y desde qué altura baja la pinza cosida.
    */
-  fin: { top: number; foot: number; thick: number; dart: number };
+  fin: { top: number; flare: number; thick: number; dart: number };
   /** Altura de la panza sobre la mesa (las patas la levantan). */
   lift: number;
   /** Cuánto se hunde el cuero en cada pinza (los 4 gajos de abajo). */
@@ -86,7 +86,7 @@ const SPECS = {
     ],
     seamAngle: -Math.PI / 4,
     virola: { inner: 0.0365, outer: 0.0497, bottom: 0.1122, top: 0.1178 },
-    fin: { top: 0.027, foot: 0.048, thick: 0.004, dart: 0.048 },
+    fin: { top: 0.042, flare: 0.0035, thick: 0.0055, dart: 0.052 },
     lift: 0.013,
     pinch: 0.085,
     gloss: 0.5,
@@ -110,7 +110,7 @@ const SPECS = {
     seamAngle: -Math.PI / 4,
     virola: { inner: 0.0408, outer: 0.0524, bottom: 0.1078, top: 0.12 },
     guarda: { from: 0.0862, to: 0.1082, r: 0.0516 },
-    fin: { top: 0.026, foot: 0.052, thick: 0.004, dart: 0.046 },
+    fin: { top: 0.04, flare: 0.0025, thick: 0.0055, dart: 0.05 },
     lift: 0.012,
     pinch: 0.08,
     gloss: 0.9,
@@ -602,46 +602,81 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     if (k === 0) {
       // La costura entera: cordón de la virola a la aleta, pespunte a los lados
       const seamTop = (spec.guarda?.from ?? virola.bottom) - 0.0008;
-      ridge(a, seamTop, fin.top - 0.004, 0.0028, 0.0024, false);
-      stitchLine(a, seamTop - 0.003, fin.top - 0.002, () => 0.0026);
+      ridge(a, seamTop, fin.top + 0.006, 0.0028, 0.0024, false);
+      stitchLine(a, seamTop - 0.003, fin.top + 0.006, () => 0.0026);
     } else {
       // Pinza: el cordón nace fino y crece hasta la aleta
-      ridge(a, fin.dart, fin.top - 0.004, 0.0022, 0.0022, true);
-      stitchLine(a, fin.dart, fin.top - 0.002, (y) => {
+      ridge(a, fin.dart, fin.top + 0.006, 0.0022, 0.0022, true);
+      stitchLine(a, fin.dart, fin.top + 0.006, (y) => {
         const t = Math.min(1, Math.max(0, (fin.dart - y) / (fin.dart - fin.top)));
         return 0.0012 + 0.0019 * Math.sqrt(t);
       });
     }
     // Pespunte a los dos lados del pie de la aleta, pegado al cuerpo
-    stitchLine(a, fin.top - 0.002, 0.012, () => fin.thick / 2 + 0.0014);
+    stitchLine(a, fin.top + 0.006, 0.014, () => fin.thick / 2 + 0.0014);
 
-    // Aleta: placa de cuero en el plano vertical que pasa por el centro
-    const shape = new THREE.Shape();
-    const inner: [number, number][] = [];
-    for (let i = 0; i <= 24; i++) {
-      const y = fin.top - ((fin.top - outer[0].y) * i) / 24;
-      inner.push([Math.max(0, bodyR(a, y) - 0.0018), y]);
+    // Aleta: placa de cuero en el plano vertical que pasa por el centro. Asoma
+    // del cuerpo un poco más arriba, y desde ahí su canto sigue la línea del
+    // mate hacia abajo, casi recto, hasta la suela: no se mete abajo de la panza.
+    const leg = new THREE.Group();
+    leg.rotation.y = a - Math.PI / 2;
+    const SOLE = 0.004;
+    const rib = 0.0022;
+    const rOut = bodyR(a, fin.top) + rib;
+    const edge: [number, number][] = [];
+    const yStart = fin.top + 0.009;
+    for (let i = 0; i <= 30; i++) {
+      const y = yStart - ((yStart - SOLE) * i) / 30;
+      const down = Math.min(1, Math.max(0, (fin.top - y) / (fin.top - SOLE)));
+      // Arriba de fin.top el canto apenas sobresale (nace como cordón)
+      const rise = Math.min(1, Math.max(0, (yStart - y) / (yStart - fin.top)));
+      const x = Math.max(bodyR(a, y) + rib * rise, rOut + fin.flare * down * down);
+      edge.push([x, y]);
     }
-    // Canto de afuera: sale del cuerpo, baja casi recto y se redondea al apoyar
-    // Canto de afuera: sale del cuerpo, baja pegado y se abre hacia el pie
-    const rTop = inner[0][0];
-    shape.moveTo(rTop, inner[0][1]);
-    shape.quadraticCurveTo(rTop + 0.004, fin.top * 0.3, fin.foot, 0.0045);
-    shape.quadraticCurveTo(fin.foot + 0.0015, 0, fin.foot - 0.003, 0);
-    shape.lineTo(0, 0);
+    const inner: [number, number][] = [];
+    for (let i = 0; i <= 30; i++) {
+      const y = yStart - ((yStart - outer[0].y) * i) / 30;
+      inner.push([Math.max(0, bodyR(a, y) - 0.002), y]);
+    }
+    const shape = new THREE.Shape();
+    shape.moveTo(inner[0][0], inner[0][1]);
+    for (const [x, y] of edge) shape.lineTo(x, y);
+    shape.lineTo(0, SOLE);
     for (let i = inner.length - 1; i >= 0; i--) shape.lineTo(inner[i][0], inner[i][1]);
     const finGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: fin.thick - 0.001,
+      depth: fin.thick - 0.0012,
+      bevelEnabled: true,
+      bevelThickness: 0.0006,
+      bevelSize: 0.0007,
+      bevelSegments: 2,
+      curveSegments: 8,
+    });
+    finGeo.translate(0, 0, -(fin.thick - 0.0012) / 2);
+    leg.add(new THREE.Mesh(finGeo, finMat));
+
+    // Suela: tira chata de cuero apoyada en la mesa; las 4 forman la cruz
+    const reach = edge[edge.length - 1][0] + 0.002;
+    const sw = fin.thick + 0.0035;
+    const sole = new THREE.Shape();
+    sole.moveTo(-0.002, -sw / 2);
+    sole.lineTo(reach - sw / 2, -sw / 2);
+    sole.absarc(reach - sw / 2, 0, sw / 2, -Math.PI / 2, Math.PI / 2, false);
+    sole.lineTo(-0.002, sw / 2);
+    sole.closePath();
+    const soleGeo = new THREE.ExtrudeGeometry(sole, {
+      depth: SOLE - 0.001,
       bevelEnabled: true,
       bevelThickness: 0.0005,
       bevelSize: 0.0006,
       bevelSegments: 2,
-      curveSegments: 16,
+      curveSegments: 10,
     });
-    finGeo.translate(0, 0, -(fin.thick - 0.001) / 2);
-    const finMesh = new THREE.Mesh(finGeo, finMat);
-    finMesh.rotation.y = a - Math.PI / 2;
-    g.add(finMesh);
+    const soleMesh = new THREE.Mesh(soleGeo, finMat);
+    // El extrude va en +z: lo acostamos para que crezca hacia arriba
+    soleMesh.rotation.x = -Math.PI / 2;
+    soleMesh.position.y = 0.0005;
+    leg.add(soleMesh);
+    g.add(leg);
   }
   const stitchMesh = new THREE.InstancedMesh(stitchGeo, threadMat, stitches.length);
   stitches.forEach((m, i) => stitchMesh.setMatrixAt(i, m));
