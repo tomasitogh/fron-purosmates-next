@@ -37,6 +37,8 @@ export interface OrderItem {
   quantity: number;
   price: number;
   hasCustomization?: boolean;
+  /** Ítem libre de un pedido manual (sin producto): nombre cargado a mano. */
+  customName?: string;
   // --- Variante (H1) — snapshot del backend C5 ---
   // `variantAttributes` viene como Map<String,String> en el JSON (Jackson
   // serializa Map nativamente, no necesita parse).
@@ -277,7 +279,9 @@ export interface ManualOrderPayload {
   sendEmail?: boolean;
   total?: number;
   items: {
-    variantId: number;
+    /** Producto del catálogo. Si falta, es un ítem libre y va `customName`. */
+    variantId?: number;
+    customName?: string;
     quantity: number;
     hasCustomization?: boolean;
     unitPrice?: number;
