@@ -108,8 +108,12 @@ Los modelos están en `components/playground/models.ts`:
 
 Tomado de fotos reales de un criollo premium con yerba y bombilla:
 
-- La yerba llena el mate casi hasta la virola y forma una **montañita** inclinada hacia un costado;
-  del otro lado queda el **hueco** donde va la bombilla.
+- La yerba llena el mate hasta la boca y forma una **montañita**: la mitad del fondo (lejos de
+  quien toma) queda cubierta de pared a pared hasta arriba y baja en pendiente hacia el **hueco**,
+  la mitad de adelante, del lado de la persona. Ahí van la bombilla (con la boquilla hacia la
+  persona) y el agua, que se junta en el pozo y no sube más que la yerba.
+- La superficie (`shapeYerba` en `fx.ts`) se acomoda a la pared del mate a cada altura, así llena
+  también mates que se abren hacia la boca, como la campana del criollo.
 - Color: verde oliva grisáceo (`#8a8f4e` a `#6f7a3a`), con muchos **palitos** amarillo pálido
   (`#d9cf9a`) y hojitas trituradas de distintos tamaños; no es una superficie lisa.
 - Las yerbas **sin palo** (Taragüi, Kalena) casi no tienen palitos y se ven más verdes y finas;

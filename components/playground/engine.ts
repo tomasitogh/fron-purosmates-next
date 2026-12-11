@@ -20,6 +20,7 @@ import {
   WaterStream,
   YERBA_TINT_DRY,
   YERBA_TINT_WET,
+  shapeYerba,
   yerbaMoundGeometry,
   yerbaTexture,
 } from './fx';
@@ -1428,7 +1429,6 @@ export class MateEngine {
         it.mate.water.visible = false;
         it.mate.yerbaMat.color.copy(YERBA_TINT_DRY);
         it.mate.yerbaMat.roughness = 1;
-        it.mate.yerbaMesh.morphTargetInfluences![0] = 0;
       }
     }
     this.yerbaFill = 0;
@@ -1674,8 +1674,34 @@ export class MateEngine {
     return mp.holeFrame.localToWorld(new THREE.Vector3(r * 0.4, mp.top + extraY, -r * 0.42));
   }
 
+  /** Altura de la yerba en el centro del mate. Lleno (≈ 3/4) queda cerca de la boca. */
   private yerbaY(mp: MateParts) {
-    return mp.profile[0].y + this.yerbaFill * (mp.top - mp.profile[0].y) * 0.92;
+    const floor = mp.profile[0].y;
+    return Math.min(floor + this.yerbaFill * (mp.top - floor) * 1.2, mp.top - 0.012);
+  }
+
+  /** Escala del relieve de la yerba (alto de la montaña y hondura del pozo). */
+  private yerbaRelief(mp: MateParts) {
+    return radiusAt(mp.profile, this.yerbaY(mp)) * 0.81;
+  }
+
+  private yerbaFormed(mp: MateParts) {
+    return clamp(Math.abs(mp.yerbaPivot.rotation.z) / FULL_MOUND_SLOPE, 0, 1);
+  }
+
+  /**
+   * Fondo del pozo (lado de la persona): ahí cae y se junta el agua. Coincide
+   * con el punto más hondo de `yerbaMoundGeometry` (x ≈ 0,62 del radio).
+   */
+  private holeBottom(mp: MateParts) {
+    const yY = this.yerbaY(mp);
+    const r = radiusAt(mp.profile, yY) * 0.97;
+    const formed = this.yerbaFormed(mp);
+    return (
+      yY +
+      this.yerbaRelief(mp) * (0.05 - 0.74 * formed) +
+      0.62 * r * Math.tan(mp.yerbaPivot.rotation.z)
+    );
   }
 
   private toast(text: string, tone: 'info' | 'good' | 'warn' = 'info') {
@@ -1963,17 +1989,25 @@ export class MateEngine {
     }
 
     // ── Visual de yerba y agua dentro del mate
-    const yY = this.yerbaY(mp);
-    const yR = radiusAt(mp.profile, yY) * 0.9;
     mp.yerbaPivot.visible = this.yerbaFill > 0.02;
-    mp.yerbaPivot.position.y = yY;
-    mp.yerbaMesh.scale.setScalar(yR * 0.9);
-    // La montañita aparece a medida que se inclina la yerba
-    mp.yerbaMesh.morphTargetInfluences![0] = clamp(
-      Math.abs(mp.yerbaPivot.rotation.z) / FULL_MOUND_SLOPE,
-      0,
-      1
-    );
+    if (mp.yerbaPivot.visible) {
+      // La inclinación del pivote es el estado; la forma (montañita incluida,
+      // que aparece a medida que se inclina) se calcula pegada a la pared.
+      mp.yerbaMesh.rotation.z = -mp.yerbaPivot.rotation.z;
+      const shape = {
+        level: this.yerbaY(mp),
+        slope: mp.yerbaPivot.rotation.z,
+        formed: this.yerbaFormed(mp),
+        relief: this.yerbaRelief(mp),
+        radiusAt: (y: number) => radiusAt(mp.profile, y),
+        top: mp.top,
+      };
+      const key = `${shape.level.toFixed(5)}|${shape.slope.toFixed(4)}|${shape.formed.toFixed(3)}`;
+      if (mp.yerbaMesh.userData.key !== key) {
+        mp.yerbaMesh.userData.key = key;
+        shapeYerba(mp.yerbaMesh.geometry, shape);
+      }
+    }
     this.wet = damp(this.wet, Math.max(this.wet, this.wetT), 1.2, dt);
     mp.yerbaMat.color.copy(YERBA_TINT_DRY).lerp(YERBA_TINT_WET, this.wet);
     mp.yerbaMat.roughness = 1 - 0.35 * this.wet;
@@ -1986,17 +2020,22 @@ export class MateEngine {
     this.waterShown = damp(this.waterShown, water, 6, dt);
     mp.water.visible = this.waterShown > 0.01;
     if (mp.water.visible) {
+      // El agua se junta en el pozo, del lado de la persona: crece con la
+      // altura pero nunca más grande que el pozo ni más alta que la yerba
       const wy = this.waterY(mp);
-      const wr = radiusAt(mp.profile, wy);
-      mp.water.position.set(wr * 0.35, wy, 0);
-      mp.water.scale.setScalar(wr * 0.55);
+      const r = radiusAt(mp.profile, this.yerbaY(mp)) * 0.97;
+      const bottom = this.holeBottom(mp);
+      const k = clamp((wy - bottom) / Math.max(this.yerbaY(mp) - bottom, 1e-4), 0, 1);
+      const wr = r * (0.18 + 0.3 * k);
+      mp.water.position.set(Math.min(r * 0.58, radiusAt(mp.profile, wy) * 0.97 - wr), wy, 0);
+      mp.water.scale.setScalar(wr);
       // El agua de cebar está caliente: larga vapor (no mientras se toma, que
       // el mate está pegado a la cara)
       const hot = this.s.phase === 'prepare' && (st === 'cebar' || st === 'drink');
       if (hot && this.drinkT === 0 && this.waterShown > 0.15) {
         this.steam.emit(
           mp.water.getWorldPosition(new THREE.Vector3()),
-          wr * 0.4,
+          wr * 0.8,
           streamOn ? 9 : 5,
           dt
         );
@@ -2004,15 +2043,10 @@ export class MateEngine {
     }
   }
 
+  /** Nivel del agua: llena el pozo, a lo sumo hasta el nivel de la yerba. */
   private waterY(mp: MateParts) {
-    const yY = this.yerbaY(mp);
-    const r = radiusAt(mp.profile, yY) * 0.9;
-    // Fondo del pozo de la yerba (ver `yerbaMoundGeometry`): la pendiente baja
-    // ese lado y la montañita formada le suma la hondura del pozo.
-    const scale = r * 0.9;
-    const formed = clamp(Math.abs(this.slope) / FULL_MOUND_SLOPE, 0, 1);
-    const holeY = yY - scale * (0.62 * Math.tan(Math.abs(this.slope)) + 0.62 * formed);
-    return holeY + this.waterShown * (mp.top * 0.96 - holeY);
+    const bottom = this.holeBottom(mp);
+    return bottom + Math.min(this.waterShown, 1) * (this.yerbaY(mp) - bottom) * 0.92;
   }
 
   private updateHotspots() {
