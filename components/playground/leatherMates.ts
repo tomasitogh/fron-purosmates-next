@@ -21,16 +21,19 @@ type Palette = {
   dark: string;
   /** Aletas (patas) y cordones: el canto del cuero, lustrado. */
   fin: string;
+  /** Tono de la parte de abajo (el camionero se aclara hacia las patas). */
+  low: string;
   thread: string;
 };
 
 const PALETTES: Record<string, Palette> = {
   // Marrón rojizo (borravino clarito) con zonas color suela, como el del video
   marron: {
-    base: '#6a3016',
-    light: '#b8763c',
+    base: '#6c2f17',
+    light: '#a65c30',
     dark: '#36170a',
     fin: '#a5672f',
+    low: '#a9622e',
     thread: '#ece3cf',
   },
   // Chocolate casi negro con un fondo bordó, muy lustrado
@@ -39,9 +42,17 @@ const PALETTES: Record<string, Palette> = {
     light: '#45231b',
     dark: '#140907',
     fin: '#3a1b14',
+    low: '#120806',
     thread: '#bba487',
   },
-  negro: { base: '#1c1a19', light: '#302c29', dark: '#0b0a0a', fin: '#24201e', thread: '#cfc6b8' },
+  negro: {
+    base: '#1c1a19',
+    light: '#302c29',
+    dark: '#0b0a0a',
+    fin: '#24201e',
+    low: '#0b0a0a',
+    thread: '#cfc6b8',
+  },
 };
 
 type Spec = {
@@ -62,6 +73,8 @@ type Spec = {
   lift: number;
   /** Cuánto se hunde el cuero en cada pinza (los 4 gajos de abajo). */
   pinch: number;
+  /** Metal de la boca: color y aspereza (acero en el camionero, alpaca en el imperial). */
+  metal: { color: string; roughness: number };
   /** Brillo del cuero (capa lustrada). */
   gloss: number;
   seed: number;
@@ -86,9 +99,10 @@ const SPECS = {
     ],
     seamAngle: -Math.PI / 4,
     virola: { inner: 0.0365, outer: 0.0497, bottom: 0.1122, top: 0.1178 },
-    fin: { top: 0.042, flare: 0.0035, thick: 0.0055, dart: 0.052 },
+    fin: { top: 0.042, flare: 0.0065, thick: 0.0055, dart: 0.052 },
     lift: 0.013,
     pinch: 0.085,
+    metal: { color: '#9fa5a9', roughness: 0.3 },
     gloss: 0.5,
     seed: 301,
   },
@@ -110,9 +124,10 @@ const SPECS = {
     seamAngle: -Math.PI / 4,
     virola: { inner: 0.0408, outer: 0.0524, bottom: 0.1078, top: 0.12 },
     guarda: { from: 0.0862, to: 0.1082, r: 0.0516 },
-    fin: { top: 0.04, flare: 0.0025, thick: 0.0055, dart: 0.05 },
-    lift: 0.012,
+    fin: { top: 0.036, flare: 0.0008, thick: 0.0055, dart: 0.048 },
+    lift: 0.0095,
     pinch: 0.08,
+    metal: { color: '#c9cacb', roughness: 0.34 },
     gloss: 0.9,
     seed: 401,
   },
@@ -149,23 +164,23 @@ function paintLeather(
   ctx.fillRect(0, 0, w, h);
   const r = rng(seed);
   // Nubes claras grandes (envejecido), más en la panza
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 18; i++) {
     const x = r() * w;
-    const y = h * (0.25 + r() * 0.55);
-    const rad = w * (0.05 + r() * 0.09);
+    const y = h * (0.3 + r() * 0.5);
+    const rad = w * (0.08 + r() * 0.1);
     for (const off of [-w, 0, w]) {
       const g = ctx.createRadialGradient(x + off, y, 2, x + off, y, rad);
       g.addColorStop(0, p.light);
       g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = 0.22 + r() * 0.28;
+      ctx.globalAlpha = 0.14 + r() * 0.18;
       ctx.fillStyle = g;
       ctx.fillRect(x + off - rad, y - rad, rad * 2, rad * 2);
     }
   }
   // Manchas chicas del teñido
-  for (let i = 0; i < 220; i++) {
+  for (let i = 0; i < 140; i++) {
     ctx.fillStyle = r() > 0.45 ? p.light : p.dark;
-    ctx.globalAlpha = 0.04 + r() * 0.1;
+    ctx.globalAlpha = 0.02 + r() * 0.05;
     ctx.beginPath();
     ctx.ellipse(r() * w, r() * h, 4 + r() * 30, 3 + r() * 16, r() * 3, 0, 7);
     ctx.fill();
@@ -173,12 +188,17 @@ function paintLeather(
   // Sombra arriba (contra la virola) y abajo (los gajos)
   const v = ctx.createLinearGradient(0, 0, 0, h);
   v.addColorStop(0, p.dark);
-  v.addColorStop(0.14, 'rgba(0,0,0,0)');
-  v.addColorStop(0.72, 'rgba(0,0,0,0)');
-  v.addColorStop(1, p.dark);
-  ctx.globalAlpha = 0.75;
+  v.addColorStop(0.18, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.8;
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, w, h);
+  // Abajo, hacia las patas, el tono del cuero cambia (más claro o más oscuro)
+  const low = ctx.createLinearGradient(0, h * 0.55, 0, h);
+  low.addColorStop(0, 'rgba(0,0,0,0)');
+  low.addColorStop(1, p.low);
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = low;
+  ctx.fillRect(0, h * 0.55, w, h * 0.45);
   // Junto a la costura
   for (const cx of [0, w]) {
     const g = ctx.createLinearGradient(cx - w * 0.04, 0, cx + w * 0.04, 0);
@@ -194,6 +214,32 @@ function paintLeather(
   for (let i = 0; i < 2600; i++) {
     ctx.fillStyle = r() > 0.5 ? 'rgba(0,0,0,0.14)' : 'rgba(255,240,220,0.05)';
     ctx.fillRect(r() * w, r() * h, 1 + r(), 1 + r());
+  }
+}
+
+/** Metal usado: cepillado fino alrededor y alguna mancha de agua y yerba. */
+function paintWornMetal(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  const r = rng(17);
+  for (let i = 0; i < 900; i++) {
+    const y = r() * h;
+    ctx.strokeStyle = `rgba(120,120,120,${0.04 + r() * 0.06})`;
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(r() * w, y);
+    ctx.lineTo(r() * w, y + (r() - 0.5) * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w;
+    const y = r() * h;
+    const rad = 6 + r() * 26;
+    const g = ctx.createRadialGradient(x, y, 1, x, y, rad);
+    g.addColorStop(0, `rgba(110,104,90,${0.12 + r() * 0.18})`);
+    g.addColorStop(1, 'rgba(110,104,90,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
 }
 
@@ -224,13 +270,13 @@ function paintInside(ctx: CanvasRenderingContext2D, w: number, h: number) {
 function paintGuarda(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const r = rng(91);
   // Fondo: plata mate picada
-  ctx.fillStyle = '#b9b4a6';
+  ctx.fillStyle = '#a3a19b';
   ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 26000; i++) {
     ctx.fillStyle = r() > 0.5 ? 'rgba(60,57,50,0.35)' : 'rgba(210,206,196,0.3)';
     ctx.fillRect(r() * w, r() * h * 0.84, 1.4, 1.4);
   }
-  const relief = '#ece9e1';
+  const relief = '#f4f0e6';
   const line = 'rgba(48,45,38,0.9)';
   const bandH = h * 0.82;
 
@@ -495,9 +541,10 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
 
   // ── Virola de acero inoxidable (lisa y brillante) ──
   const steel = new THREE.MeshStandardMaterial({
-    color: '#b4b8bc',
+    map: canvasTexture(512, 128, paintWornMetal),
+    color: spec.metal.color,
     metalness: 1,
-    roughness: 0.24,
+    roughness: spec.metal.roughness,
     side: THREE.DoubleSide,
   });
   const vr = [
@@ -520,10 +567,10 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     const alpaca = new THREE.MeshStandardMaterial({
       map: tex,
       bumpMap: tex,
-      bumpScale: 2.2,
-      color: '#ffffff',
-      metalness: 0.85,
-      roughness: 0.38,
+      bumpScale: 2.6,
+      color: '#ecedee',
+      metalness: 0.9,
+      roughness: 0.4,
       side: THREE.DoubleSide,
     });
     const band = [
@@ -655,7 +702,7 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     leg.add(new THREE.Mesh(finGeo, finMat));
 
     // Suela: tira chata de cuero apoyada en la mesa; las 4 forman la cruz
-    const reach = edge[edge.length - 1][0] + 0.002;
+    const reach = edge[edge.length - 1][0] + 0.0004 + fin.flare * 0.25;
     const sw = fin.thick + 0.0035;
     const sole = new THREE.Shape();
     sole.moveTo(-0.002, -sw / 2);
