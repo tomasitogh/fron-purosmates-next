@@ -161,6 +161,8 @@ const PREP_LOOK = new THREE.Vector3(0, TABLE_Y + 0.04, 0.26);
 
 /** Giro del mate sobre la mesa al prepararlo (para que su frente mire a la persona). */
 const MATE_YAW = 0.25;
+/** Cuánto se inclina el mate hacia la cara al tomar (rad). */
+const DRINK_TILT = 0.55;
 /**
  * Giro (en el marco del mate) del "lado del hueco". La yerba se modela con la
  * montañita en −X y el hueco en +X; este giro lleva el +X a apuntar a la
@@ -1296,9 +1298,20 @@ export class MateEngine {
       sel.bombilla.tQuat.copy(quat);
     } else if (this.s.step === 'drink' && this.drinkT === 0) {
       this.drinkT = 0.0001;
-      sel.mate.tPos.set(0.0, 1.12, 0.5);
-      sel.mate.tQuat.setFromEuler(new THREE.Euler(0.35, -0.5, 0.1, 'YXZ'));
-      const { yaw, pitch } = yawPitchTo(new THREE.Vector3(0, 1.12, 0.5));
+      // El mate viene derecho a la boca: no gira sobre sí mismo (la bombilla ya
+      // apunta a la persona), solo se inclina hacia la cámara, y se acerca
+      // hasta que la boquilla queda justo abajo al centro de la vista.
+      const q = new THREE.Quaternion()
+        .setFromAxisAngle(new THREE.Vector3(1, 0, 0), DRINK_TILT)
+        .multiply(quatZ(0, MATE_YAW));
+      const tipLocal = this.bombillaTipInMate();
+      const look = new THREE.Vector3(0, -0.5, -1).normalize();
+      const tip = EYE.clone()
+        .addScaledVector(look, 0.085)
+        .add(new THREE.Vector3(0, -0.03, 0));
+      sel.mate.tQuat.copy(q);
+      sel.mate.tPos.copy(tip.sub(tipLocal.applyQuaternion(q)));
+      const { yaw, pitch } = yawPitchTo(EYE.clone().add(look));
       this.yawT = yaw;
       this.pitchT = pitch;
       this.toast('Slurp… ¡hasta el ruidito!', 'good');
@@ -1655,6 +1668,14 @@ export class MateEngine {
     const length = box.isEmpty() ? 0.2 : box.max.y - Math.max(0, box.min.y);
     this.bombillaLengths.set(group, length);
     return length;
+  }
+
+  /** Punta de la boquilla, en coordenadas del mate (la bombilla ya está puesta). */
+  private bombillaTipInMate() {
+    const sel = this.selected();
+    const len = this.bombillaLength(sel.bombilla.group);
+    const tip = sel.bombilla.group.localToWorld(new THREE.Vector3(0, len, 0));
+    return sel.mate.group.worldToLocal(tip);
   }
 
   private bombillaAxis(quat: THREE.Quaternion) {
