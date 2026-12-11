@@ -217,6 +217,54 @@ function paintLeather(
   }
 }
 
+/**
+ * Mapa de normales a partir de un dibujo en escala de grises (blanco = alto).
+ * Se suaviza un poco antes, para que el relieve tenga los cantos redondeados
+ * del cincelado y no escalones.
+ */
+function normalTexture(
+  w: number,
+  h: number,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  strength: number
+) {
+  const src = document.createElement('canvas');
+  src.width = w;
+  src.height = h;
+  const sctx = src.getContext('2d');
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const octx = out.getContext('2d');
+  if (!sctx || !octx) return null;
+  draw(sctx, w, h);
+  octx.filter = 'blur(1.6px)';
+  octx.drawImage(src, 0, 0);
+  octx.filter = 'none';
+  const hd = octx.getImageData(0, 0, w, h).data;
+  const img = octx.createImageData(w, h);
+  const H = (x: number, y: number) =>
+    hd[(Math.min(h - 1, Math.max(0, y)) * w + ((x + w) % w)) * 4] / 255;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (H(x + 1, y) - H(x - 1, y)) * strength;
+      const dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+      const inv = 1 / Math.hypot(dx, dy, 1);
+      const i = (y * w + x) * 4;
+      img.data[i] = (-dx * inv * 0.5 + 0.5) * 255;
+      // El canvas crece hacia abajo y la textura hacia arriba
+      img.data[i + 1] = (dy * inv * 0.5 + 0.5) * 255;
+      img.data[i + 2] = (inv * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(out);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 /** Metal usado: cepillado fino alrededor y alguna mancha de agua y yerba. */
 function paintWornMetal(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = '#ffffff';
@@ -267,17 +315,28 @@ function paintInside(ctx: CanvasRenderingContext2D, w: number, h: number) {
  * puntitos entre dos filetes. Plata clara en relieve, contorno y fondo picado
  * más oscuros (el canvas también hace de mapa de relieve).
  */
-function paintGuarda(ctx: CanvasRenderingContext2D, w: number, h: number) {
+/**
+ * Guarda cincelada. Con `height` dibuja el mismo dibujo como mapa de alturas
+ * (fondo hundido, hojas y tallos en relieve, el cincelado como surcos) para
+ * sacar de ahí el mapa de normales.
+ */
+function paintGuarda(ctx: CanvasRenderingContext2D, w: number, h: number, height = false) {
   const r = rng(91);
-  // Fondo: plata mate picada
-  ctx.fillStyle = '#a3a19b';
+  // Fondo: plata picada, más oscura (queda hundida y se oxida)
+  ctx.fillStyle = height ? '#1a1a1a' : '#6e6d69';
   ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 26000; i++) {
-    ctx.fillStyle = r() > 0.5 ? 'rgba(60,57,50,0.35)' : 'rgba(210,206,196,0.3)';
+    ctx.fillStyle = height
+      ? r() > 0.5
+        ? '#000000'
+        : '#2e2e2e'
+      : r() > 0.5
+        ? 'rgba(50,47,40,0.4)'
+        : 'rgba(200,196,186,0.25)';
     ctx.fillRect(r() * w, r() * h * 0.84, 1.4, 1.4);
   }
-  const relief = '#f4f0e6';
-  const line = 'rgba(48,45,38,0.9)';
+  const relief = height ? '#ffffff' : '#e9e9e7';
+  const line = height ? '#7a7a7a' : 'rgba(48,45,38,0.9)';
   const bandH = h * 0.82;
 
   /** Hoja de acanto: lanceolada, con dientes, nervio central y estrías. */
@@ -390,11 +449,11 @@ function paintGuarda(ctx: CanvasRenderingContext2D, w: number, h: number) {
   }
 
   // Borde de abajo: filete, hilera de puntitos y filete
-  ctx.fillStyle = '#d3cfc4';
+  ctx.fillStyle = height ? '#8a8a8a' : '#c9c9c6';
   ctx.fillRect(0, h * 0.84, w, h * 0.16);
-  ctx.fillStyle = line;
-  ctx.fillRect(0, h * 0.845, w, 1.5);
-  ctx.fillRect(0, h * 0.975, w, 1.5);
+  ctx.fillStyle = height ? '#ffffff' : line;
+  ctx.fillRect(0, h * 0.845, w, height ? 3 : 1.5);
+  ctx.fillRect(0, h * 0.975, w, height ? 3 : 1.5);
   const dot = h * 0.036;
   for (let x = dot; x < w; x += dot * 2.7) {
     ctx.beginPath();
@@ -547,32 +606,49 @@ export function buildLeatherMate(style: LeatherMateStyle, colorId: string) {
     roughness: spec.metal.roughness,
     side: THREE.DoubleSide,
   });
-  const vr = [
-    [virola.inner, top - 0.01],
-    [virola.inner, top - 0.0005],
-    [virola.inner + 0.0005, top],
-    [virola.outer - 0.0006, top],
-    [virola.outer, top - 0.0006],
-    [virola.outer, virola.bottom + 0.0006],
-    [virola.outer - 0.0008, virola.bottom],
-    [rb(virola.bottom) - 0.001, virola.bottom],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  g.add(new THREE.Mesh(new THREE.LatheGeometry(vr, 96), steel));
+  // Perfil: labio interno apenas redondeado, la boca casi plana (cae un pelo
+  // hacia afuera) y el canto exterior bien redondeado, como chapa doblada.
+  const vr: THREE.Vector2[] = [];
+  const arc = (cx: number, cy: number, rad: number, a0: number, a1: number, n: number) => {
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + ((a1 - a0) * i) / n;
+      vr.push(new THREE.Vector2(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad));
+    }
+  };
+  const ri = 0.0009;
+  const ro = Math.min(0.0026, (top - virola.bottom) * 0.45);
+  vr.push(new THREE.Vector2(virola.inner, top - 0.01));
+  arc(virola.inner + ri, top - ri, ri, Math.PI, Math.PI / 2, 6);
+  // La boca baja 0,3 mm hacia afuera (el pulido la deja levemente abombada)
+  const lipDrop = 0.0003;
+  for (let i = 1; i < 8; i++) {
+    const t = i / 8;
+    const x = virola.inner + ri + (virola.outer - ro - virola.inner - ri) * t;
+    vr.push(new THREE.Vector2(x, top - lipDrop * t * t));
+  }
+  arc(virola.outer - ro, top - lipDrop - ro, ro, Math.PI / 2, 0, 12);
+  vr.push(new THREE.Vector2(virola.outer, virola.bottom + 0.0007));
+  arc(virola.outer - 0.0007, virola.bottom + 0.0007, 0.0007, 0, -Math.PI / 2, 4);
+  vr.push(new THREE.Vector2(rb(virola.bottom) - 0.001, virola.bottom));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(vr, 128), steel));
 
   // ── Guarda de alpaca grabada (imperial) ──
   if (spec.guarda) {
     const { from, to, r } = spec.guarda;
     // Proporción de la banda (alto 2,2 cm, vuelta de ~32 cm)
-    const tex = canvasTexture(3072, 224, paintGuarda);
+    const tex = canvasTexture(3072, 224, (ctx, w, h) => paintGuarda(ctx, w, h));
+    const normals = normalTexture(3072, 224, (ctx, w, h) => paintGuarda(ctx, w, h, true), 9);
     const alpaca = new THREE.MeshStandardMaterial({
       map: tex,
-      bumpMap: tex,
-      bumpScale: 2.6,
       color: '#ecedee',
       metalness: 0.9,
-      roughness: 0.4,
+      roughness: 0.3,
       side: THREE.DoubleSide,
     });
+    if (normals) {
+      alpaca.normalMap = normals;
+      alpaca.normalScale.set(1.2, 1.2);
+    }
     const band = [
       [rb(from) - 0.001, from],
       [r + 0.0006, from],
