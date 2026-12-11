@@ -977,15 +977,13 @@ function DonePanel({
                     </span>
                   )}
                 </span>
-                {cat !== 'yerba' && (
-                  <Link
-                    href={o.shopHref}
-                    onClick={() => track({ name: 'shop_click', category: cat })}
-                    className="flex shrink-0 items-center gap-1 rounded-full bg-[#254642]/10 px-3 py-1.5 text-xs font-bold text-[#254642] hover:bg-[#254642]/20"
-                  >
-                    <ShoppingBag className="h-3.5 w-3.5" /> Ver
-                  </Link>
-                )}
+                <Link
+                  href={o.shopHref}
+                  onClick={() => track({ name: 'shop_click', category: cat })}
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-[#254642]/10 px-3 py-1.5 text-xs font-bold text-[#254642] hover:bg-[#254642]/20"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5" /> Ver
+                </Link>
               </li>
             );
           })}
