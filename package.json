@@ -52,7 +52,7 @@
     "react-onesignal": "^3.5.1",
     "react-redux": "^9.2.0",
     "sharp": "^0.34.5",
-    "three": "0.170.0",
+    "three": "0.187.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
@@ -62,7 +62,7 @@
     "@types/potrace": "^2.1.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "0.170.0",
+    "@types/three": "0.187.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",

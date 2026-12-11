@@ -3,7 +3,7 @@
  * el cuadro de los dueños, las tortitas negras y las medialunas.
  * Todo se dibuja por código salvo la foto del cuadro, que se carga de /public.
  */
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 import { canvasTexture, rng, std, woodTexture } from './models';
 

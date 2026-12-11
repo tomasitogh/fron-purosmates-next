@@ -3,7 +3,7 @@
  * paquetes de yerba con su etiqueta pintada en un <canvas> y mates hechos con
  * LatheGeometry (un perfil 2D que se gira 360°, como en un torno).
  */
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 import type { BombillaStyle, MateStyle, TermoStyle, YerbaBrand } from './catalog';
 

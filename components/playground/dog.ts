@@ -4,7 +4,7 @@
  * chapita. Da vueltas por la habitación y a veces se echa en su almohadón.
  * Todo por código (geometrías simples + animación de patas y cola).
  */
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 import { canvasTexture, rng, std } from './models';
 

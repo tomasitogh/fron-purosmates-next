@@ -22,7 +22,7 @@ es atraer tráfico (es compartible, tiene puntaje) y llevarlo a la tienda y al b
 - No se tocó el layout raíz, ni Redux, ni ningún componente compartido (salvo un link de texto en
   el footer y una tarjeta en Rincón Matero).
 - No hay modelos 3D, texturas ni sonidos para descargar: todo se dibuja por código (geometrías de
-  Three.js y texturas pintadas en `<canvas>`).
+  Three.js, texturas pintadas en `<canvas>` y el mapa de entorno calculado al iniciar).
 - El backend no cambia.
 
 ## Archivos
@@ -38,8 +38,10 @@ es atraer tráfico (es compartible, tiene puntaje) y llevarlo a la tienda y al b
 ### Cómo funciona Three.js acá (resumen)
 
 1. **Escena**: un `THREE.Scene` con el cuarto (paredes con un hueco de ventana, piso, mesa), un
-   paisaje pintado en un `<canvas>` detrás de la ventana y luces: una `HemisphereLight` (luz de día
-   ambiente) y una `DirectionalLight` (el sol) que entra por la ventana y proyecta sombras.
+   paisaje pintado en un `<canvas>` detrás de la ventana y luces: una `DirectionalLight` (el sol)
+   que entra por la ventana y proyecta sombras suaves, un `HemisphereLight` suave y un **mapa de
+   entorno HDR del cuarto** (`roomEnvironment()` en `engine.ts`) generado por código: la ventana vale
+   varias veces más que una pared, así que se refleja nítida en virolas, termos y bombillas.
 2. **Objetos**: cada mate es una `LatheGeometry` (un perfil 2D que se gira 360°, como en un torno).
    Los termos son cilindros, los paquetes de yerba son cajas con una etiqueta dibujada en un canvas y
    las bombillas son tubos (`TubeGeometry`).
@@ -52,6 +54,29 @@ es atraer tráfico (es compartible, tiene puntaje) y llevarlo a la tienda y al b
    partículas; para el agua se inclina el termo y se dibuja un chorrito.
 6. **React ↔ motor**: el motor no sabe nada de React. Avisa cambios con `onChange(snapshot)` y React
    llama métodos como `select()`, `startPrepare()`, `setHolding()` o `action()`.
+
+### Renderer: WebGPU con respaldo WebGL 2
+
+- Se usa `WebGPURenderer` (`import * as THREE from 'three/webgpu'` en todos los archivos del juego;
+  no mezclar con `'three'`, son dos copias distintas de la librería). Si el navegador no tiene
+  WebGPU, el mismo renderer cae solo a WebGL 2. Para probar el respaldo: `/playground?webgl`.
+- Los efectos se escriben en **TSL** (los nodos de `three/tsl`), que se compila a WGSL o GLSL según
+  el backend. No usar `onBeforeCompile` ni `ShaderMaterial`: no existen en WebGPU.
+- **Oclusión ambiental (GTAO)** en `buildPipeline()`: una pasada previa de normales y profundidad,
+  GTAO a media resolución, denoise y se aplica solo a la luz indirecta (`builtinAOContext`). Lo
+  transparente no entra en esa pasada (`prePass.transparent = false`). En celulares se omite.
+- **Partículas**: en WebGPU `THREE.Points` dibuja puntos de 1 px; por eso `pointSprites()` usa un
+  `Sprite` instanciado con `PointsNodeMaterial`.
+- Tono: `NeutralToneMapping`, que respeta los colores de los productos.
+
+### El chorro de agua (`WaterStream` en `fx.ts`)
+
+Tubo que sigue el tiro parabólico real: `WaterStream.aim()` calcula con qué velocidad tiene que salir
+el agua del pico, en la dirección del pico, para caer justo en el punto de vertido. El chorro se
+afina al acelerar (caudal constante: radio ∝ 1/√v), tiene ondas que bajan y, al empezar, el frente
+cae desde el pico; al soltar, la cola se despega y termina de caer. Material de agua en TSL:
+transparente de frente y más opaco en los bordes (Fresnel). Con la bombilla puesta el termo llega
+más alto y girado para no chocarla.
 
 ## Pasos del juego
 
