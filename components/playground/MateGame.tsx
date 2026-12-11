@@ -96,6 +96,10 @@ export default function MateGame() {
           engineRef.current = new MateEngine(host, {
             onChange: setSnap,
             onEvent: track,
+            onError: (err) => {
+              console.error('No se pudo iniciar WebGPU/WebGL', err);
+              setError(true);
+            },
           });
         } catch (err) {
           console.error('No se pudo iniciar WebGL', err);

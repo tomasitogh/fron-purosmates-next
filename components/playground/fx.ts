@@ -3,7 +3,19 @@
  * pintada según la marca), el punto suave que usan las partículas y el vapor.
  * Todo por código, sin archivos que descargar.
  */
-import * as THREE from 'three';
+import {
+  abs,
+  dot as tslDot,
+  float,
+  mix,
+  normalView,
+  positionViewDirection,
+  pow,
+  sin,
+  time,
+  uv,
+} from 'three/tsl';
+import * as THREE from 'three/webgpu';
 
 import type { YerbaBrand } from './catalog';
 import { canvasTexture, rng } from './models';
@@ -305,4 +317,187 @@ export function mateWaterTexture() {
     }
   });
   return mateWater;
+}
+
+// ─── Chorro de agua ─────────────────────────────────────────────────────────
+
+const G = 9.8;
+/** Anillos a lo largo del chorro y vértices por anillo. */
+const RINGS = 40;
+const SIDES = 10;
+
+/**
+ * El chorro que sale del pico del termo. Es un tubo que sigue el tiro
+ * parabólico real del agua: sale del pico con la dirección del pico y una
+ * velocidad de vertido tranquila, cae con la gravedad y se afina al acelerar
+ * (el caudal es constante: si el agua va más rápido, el chorro es más fino).
+ *
+ * Al empezar a cebar el frente del agua cae desde el pico (no aparece entero de
+ * golpe) y al soltar, la cola se despega y termina de caer en el mate.
+ *
+ * El material es agua: transparente en el centro y más opaco en los bordes
+ * (Fresnel), con el reflejo de la ventana y ondas que bajan por el chorro.
+ */
+export class WaterStream {
+  readonly mesh: THREE.Mesh;
+  private pos: Float32Array;
+  private geo: THREE.BufferGeometry;
+  /** Tiro actual: salida, velocidad inicial y tiempo de vuelo hasta el agua. */
+  private from = new THREE.Vector3();
+  private v0 = new THREE.Vector3();
+  private flight = 0.1;
+  /** Fracción del tiro ya cubierta por el frente y por la cola (0..1). */
+  private head = 0;
+  private tail = 0;
+  private flowing = false;
+  private t = 0;
+  /** Dónde pega el agua (para salpicar). `null` si todavía no llegó. */
+  impact: THREE.Vector3 | null = null;
+
+  constructor(private radius = 0.0034) {
+    const verts = RINGS * SIDES;
+    this.pos = new Float32Array(verts * 3);
+    const uvs = new Float32Array(verts * 2);
+    const idx: number[] = [];
+    for (let i = 0; i < RINGS; i++) {
+      for (let j = 0; j < SIDES; j++) {
+        uvs.set([j / SIDES, i / (RINGS - 1)], (i * SIDES + j) * 2);
+        if (i < RINGS - 1) {
+          const a = i * SIDES + j;
+          const b = i * SIDES + ((j + 1) % SIDES);
+          idx.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
+        }
+      }
+    }
+    this.geo = new THREE.BufferGeometry();
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    this.geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    this.geo.setIndex(idx);
+
+    const mat = new THREE.MeshPhysicalNodeMaterial({
+      color: '#eef7ff',
+      roughness: 0.04,
+      metalness: 0,
+      ior: 1.33,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    // Fresnel: mirando de frente el agua casi no se ve; en los bordes refleja
+    const facing = abs(tslDot(normalView, positionViewDirection));
+    const fresnel = pow(float(1).sub(facing), 2.2);
+    // Ondas que bajan por el chorro (v crece hacia abajo)
+    const ripple = sin(uv().y.mul(90).sub(time.mul(32)))
+      .mul(0.5)
+      .add(0.5);
+    mat.opacityNode = mix(float(0.22), float(0.92), fresnel).add(ripple.mul(0.08));
+    mat.emissiveNode = mix(float(0), float(0.12), ripple).mul(fresnel);
+    this.mesh = new THREE.Mesh(this.geo, mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    this.mesh.renderOrder = 2;
+  }
+
+  /**
+   * Arma el tiro para que el agua salga de `spout` en la dirección `dir` (eje
+   * del pico) y caiga justo en `target`. Devuelve la velocidad de salida que
+   * lo logra, o `null` si con esa dirección no se puede llegar.
+   */
+  static aim(spout: THREE.Vector3, dir: THREE.Vector3, target: THREE.Vector3) {
+    const h = new THREE.Vector2(target.x - spout.x, target.z - spout.z);
+    const d = h.length();
+    const hd = Math.hypot(dir.x, dir.z);
+    if (d < 1e-4 || hd < 1e-3) return null;
+    // Con velocidad s en la dirección del pico: x(t) = s·hd·t, y(t) = s·dy·t − g t²/2
+    const tan = dir.y / hd;
+    const dy = target.y - spout.y;
+    const denom = 2 * (d * tan - dy);
+    if (denom <= 0) return null;
+    const sh = Math.sqrt((G * d * d) / denom);
+    // Se apunta al objetivo en horizontal (el termo puede no estar alineado)
+    return new THREE.Vector3((h.x / d) * sh, tan * sh, (h.y / d) * sh);
+  }
+
+  /** Llamar cada frame mientras el termo vierte. */
+  pour(spout: THREE.Vector3, v0: THREE.Vector3, target: THREE.Vector3) {
+    if (!this.flowing) {
+      // Empieza un chorro nuevo: el frente sale del pico
+      if (this.tail >= 1 || !this.mesh.visible) this.head = 0;
+      this.tail = 0;
+      this.flowing = true;
+    }
+    this.from.copy(spout);
+    this.v0.copy(v0);
+    const hs = Math.hypot(v0.x, v0.z);
+    this.flight = Math.hypot(target.x - spout.x, target.z - spout.z) / Math.max(hs, 1e-3);
+  }
+
+  /** Cortar el chorro: la cola sigue cayendo con la última trayectoria. */
+  stop() {
+    this.flowing = false;
+  }
+
+  clear() {
+    this.flowing = false;
+    this.head = 0;
+    this.tail = 1;
+    this.mesh.visible = false;
+    this.impact = null;
+  }
+
+  private at(t: number, out: THREE.Vector3) {
+    return out.set(
+      this.from.x + this.v0.x * t,
+      this.from.y + this.v0.y * t - 0.5 * G * t * t,
+      this.from.z + this.v0.z * t
+    );
+  }
+
+  update(dt: number) {
+    this.t += dt;
+    const step = dt / Math.max(this.flight, 0.02);
+    if (this.flowing) this.head = Math.min(1, this.head + step);
+    else if (this.head > 0) this.tail = Math.min(1, this.tail + step);
+    const visible = this.head > 0 && this.tail < 1;
+    this.mesh.visible = visible;
+    this.impact = visible && this.head >= 1 ? this.at(this.flight, new THREE.Vector3()) : null;
+    if (!visible) return;
+
+    const p = new THREE.Vector3();
+    const tangent = new THREE.Vector3();
+    const n = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const ref = new THREE.Vector3(0, 0, 1);
+    const speed0 = this.v0.length();
+    for (let i = 0; i < RINGS; i++) {
+      const f = this.tail + (this.head - this.tail) * (i / (RINGS - 1));
+      const t = f * this.flight;
+      this.at(t, p);
+      tangent.set(this.v0.x, this.v0.y - G * t, this.v0.z);
+      const speed = tangent.length();
+      tangent.normalize();
+      // Marco perpendicular al chorro (estable: el chorro nunca es horizontal en z)
+      n.crossVectors(tangent, ref);
+      if (n.lengthSq() < 1e-6) n.set(1, 0, 0);
+      n.normalize();
+      b.crossVectors(tangent, n).normalize();
+      // Caudal constante → r ∝ 1/√v. Más un temblor que baja con el agua.
+      let r = this.radius * Math.sqrt(speed0 / Math.max(speed, 1e-3));
+      r *= 1 + 0.12 * Math.sin(t * 160 - this.t * 30) + 0.05 * Math.sin(t * 410 + this.t * 11);
+      // Punta redondeada en el frente y en la cola mientras caen
+      if (i === RINGS - 1 && this.head < 1) r *= 0.4;
+      if (i === 0 && this.tail > 0) r *= 0.4;
+      for (let j = 0; j < SIDES; j++) {
+        const a = (j / SIDES) * Math.PI * 2;
+        const c = Math.cos(a) * r;
+        const s = Math.sin(a) * r;
+        this.pos.set(
+          [p.x + n.x * c + b.x * s, p.y + n.y * c + b.y * s, p.z + n.z * c + b.z * s],
+          (i * SIDES + j) * 3
+        );
+      }
+    }
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.computeVertexNormals();
+  }
 }
