@@ -728,10 +728,12 @@ export class MateEngine {
     window.addEventListener('blur', this.onBlur);
 
     this.emit(true);
+
     // Solo en desarrollo: `window.__mate` para probar pasos desde la consola
     if (process.env.NODE_ENV !== 'production') {
       (window as unknown as { __mate?: MateEngine }).__mate = this;
     }
+
     this.renderer
       .init()
       .then(() => {
