@@ -1,0 +1,61 @@
+{
+  "slug": "por-que-la-bombilla-quema-la-boca",
+  "title": "¿Por qué la bombilla me quema la boca y cómo evitarlo?",
+  "description": "La bombilla quema cuando el agua está demasiado caliente o cae sobre el metal al cebar. Cómo evitarlo con la temperatura del agua, la forma de cebar y la bombilla.",
+  "category": "Uso",
+  "answer": "La bombilla quema porque el metal conduce el calor: si el agua está muy caliente o la volcás sobre la bombilla al cebar, la boquilla se calienta y el primer sorbo sale muy caliente. Para evitarlo usá agua caliente sin hervir, cebá al costado de la bombilla y tomá los primeros sorbos de a poco.",
+  "sections": [
+    {
+      "heading": "Las causas más comunes",
+      "paragraphs": [
+        "Las bombillas de alpaca y de acero inoxidable son de metal, y el metal transmite el calor del agua hasta la boquilla. Eso es normal, pero algunas costumbres hacen que la bombilla quede mucho más caliente de lo necesario:"
+      ],
+      "list": [
+        "Agua hervida o casi hirviendo: además de quemar la boca, quema la yerba y amarga el mate.",
+        "Cebar volcando el agua sobre la bombilla: el chorro calienta directamente el metal.",
+        "Tomar el primer sorbo de golpe: lo primero que sube es el agua que acaba de entrar, la más caliente.",
+        "Dejar la bombilla apoyada en la boca del termo o de la pava caliente entre mate y mate."
+      ]
+    },
+    {
+      "heading": "Cómo cebar para que no queme",
+      "paragraphs": [
+        "Lo más efectivo es controlar la temperatura: el agua tiene que estar caliente pero sin hervir. Si se te pasó, destapá la pava o el termo un par de minutos antes de cebar.",
+        "Al cebar, apuntá el chorro al costado de la bombilla, sobre la yerba, y no sobre el metal. Así además mantenés seca la montañita y el mate dura más.",
+        "Y tomá el primer sorbo despacio: si sentís que está muy caliente, esperá unos segundos antes de seguir."
+      ]
+    },
+    {
+      "heading": "¿Influye la bombilla?",
+      "paragraphs": [
+        "Cualquier bombilla de metal se calienta, sea de alpaca o de acero. Lo que sí ayuda es que la boquilla esté bien terminada y que el largo sea el adecuado para tu mate: una bombilla muy corta deja la boca más cerca del agua y obliga a inclinar el mate.",
+        "Si querés elegir una bombilla nueva, en Puros Mates tenemos bombillas de distintos modelos y te ayudamos por WhatsApp al 11 3054 8207 a elegir la que mejor va con tu mate."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿Es normal que la bombilla se caliente?",
+      "answer": "Sí, porque es de metal y transmite el calor del agua. Lo que no es normal es que queme: eso suele indicar que el agua está demasiado caliente."
+    },
+    {
+      "question": "¿La bombilla de alpaca quema más que la de acero?",
+      "answer": "Las dos son de metal y se calientan. Para que no quemen, lo que más importa es la temperatura del agua y la forma de cebar."
+    },
+    {
+      "question": "¿Cómo me doy cuenta de que el agua está demasiado caliente?",
+      "answer": "Si el agua ya hirvió, si el primer sorbo te quema la lengua o si el mate sale amargo desde el principio, bajá la temperatura la próxima vez."
+    }
+  ],
+  "related": [
+    "a-que-temperatura-va-el-agua-para-el-mate",
+    "como-elegir-una-bombilla-para-mate",
+    "como-cebar-un-mate-paso-a-paso"
+  ],
+  "cta": {
+    "label": "Mirá las bombillas",
+    "href": "/shop?category=bombilla"
+  },
+  "datePublished": "2026-12-11",
+  "dateModified": "2026-12-11"
+}
