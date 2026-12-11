@@ -263,7 +263,7 @@
   },
   "components/playground/engine.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 12
+      "count": 10
     }
   },
   "components/playground/models.ts": {

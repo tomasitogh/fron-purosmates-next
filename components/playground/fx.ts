@@ -167,10 +167,15 @@ export function yerbaMoundGeometry() {
       // (−X) y del lado de quien toma (+X) un pozo hondo y ancho, donde se ve
       // la pared del mate y donde cae el agua. El pozo llega hasta la pared
       // (solo se suaviza un poco ahí); la montaña sí se apaga contra el borde.
-      const hill = 0.46 * Math.exp(-((x + 0.34) ** 2 + 1.3 * z * z) / 0.34);
-      const hole = 0.72 * Math.exp(-((x - 0.62) ** 2 + 1.6 * z * z) / 0.17);
+      // La mitad del fondo entera es montaña (de pared a pared, hasta la boca)
+      // y baja en pendiente hacia el pozo de la mitad de adelante.
+      const sx = Math.min(1, Math.max(0, (x + 0.25) / 0.75));
+      const hill = 0.62 * (1 - sx * sx * (3 - 2 * sx));
+      const hole = 0.72 * Math.exp(-((x - 0.6) ** 2 + 0.9 * z * z) / 0.2);
       const holeEdge = 1 - 0.45 * Math.pow(rad, 6);
-      mound.push(x, bump * 1.4 + hill * edge - hole * holeEdge, z);
+      // La montaña sube pegada a la pared del fondo (no se apaga contra ella)
+      const hillEdge = 1 - 0.5 * Math.pow(rad, 6);
+      mound.push(x, bump * 1.4 + hill * hillEdge - hole * holeEdge, z);
       uv.push(x * 0.5 + 0.5, z * 0.5 + 0.5);
     }
   }
@@ -195,10 +200,69 @@ export function yerbaMoundGeometry() {
   };
   const geo = build(flat);
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const target = build(mound);
-  geo.morphAttributes.position = [target.attributes.position];
-  geo.morphAttributes.normal = [target.attributes.normal];
+  // Forma base (disco unitario) para `shapeYerba`: x, z y las dos alturas
+  const n = flat.length / 3;
+  const base = {
+    x: new Float32Array(n),
+    z: new Float32Array(n),
+    flat: new Float32Array(n),
+    mound: new Float32Array(n),
+  };
+  for (let i = 0; i < n; i++) {
+    base.x[i] = flat[i * 3];
+    base.z[i] = flat[i * 3 + 2];
+    base.flat[i] = flat[i * 3 + 1];
+    base.mound[i] = mound[i * 3 + 1];
+  }
+  geo.userData.yerba = base;
   return geo;
+}
+
+type YerbaBase = { x: Float32Array; z: Float32Array; flat: Float32Array; mound: Float32Array };
+
+/** Cómo está la yerba dentro del mate (todo en metros, en el marco del hueco). */
+export type YerbaShape = {
+  /** Altura de la yerba en el centro. */
+  level: number;
+  /** Inclinación (rad): negativa sube el fondo (−X) y baja el lado del hueco (+X). */
+  slope: number;
+  /** 0 = superficie pareja, 1 = montañita formada. */
+  formed: number;
+  /** Escala de alturas del relieve. */
+  relief: number;
+  /** Radio interior del mate a una altura. */
+  radiusAt: (y: number) => number;
+  /** Altura máxima (la boca del mate). */
+  top: number;
+};
+
+/**
+ * Acomoda la superficie de la yerba al mate: cada punto queda a su altura
+ * (nivel + relieve + inclinación) y se estira hasta la pared del mate a esa
+ * altura. Así la montañita llena también mates que se abren hacia la boca
+ * (el criollo, con su campana) y nunca pasa la boca.
+ */
+export function shapeYerba(geo: THREE.BufferGeometry, shape: YerbaShape) {
+  const base = geo.userData.yerba as YerbaBase;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const tilt = Math.tan(shape.slope);
+  const maxY = shape.top - 0.003;
+  for (let i = 0; i < base.x.length; i++) {
+    const h = base.flat[i] + (base.mound[i] - base.flat[i]) * shape.formed;
+    const lift = shape.level + h * shape.relief;
+    // El radio depende de la altura y la altura (por la inclinación) del radio:
+    // dos pasadas alcanzan para que quede pegado a la pared
+    let r = shape.radiusAt(shape.level);
+    let y = lift;
+    for (let k = 0; k < 2; k++) {
+      y = Math.min(maxY, lift + base.x[i] * r * tilt);
+      r = shape.radiusAt(y) * 0.97;
+    }
+    pos.setXYZ(i, base.x[i] * r, y, base.z[i] * r);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
 }
 
 // ─── Partículas ─────────────────────────────────────────────────────────────

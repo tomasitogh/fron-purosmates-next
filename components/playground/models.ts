@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 
 import type { BombillaStyle, MateStyle, TermoStyle, YerbaBrand } from './catalog';
+import { buildCriollo } from './criollo';
 
 // ─── Helpers compartidos ────────────────────────────────────────────────────
 
@@ -1546,7 +1547,7 @@ function imperialVirola(ctx: CanvasRenderingContext2D, w: number, h: number) {
   }
 }
 
-const MATES: Record<MateStyle, MateDef> = {
+const MATES: Record<Exclude<MateStyle, 'criollo'>, MateDef> = {
   mu: {
     // Forma de ubre: 3 lóbulos, punta redondeada abajo y boca ondulada
     height: 0.13,
@@ -1623,81 +1624,6 @@ const MATES: Record<MateStyle, MateDef> = {
           }
         }
       }
-    },
-  },
-
-  criollo: {
-    // Calabaza alta con boca en trompeta y funda recta de cuero crudo cosida en X
-    height: 0.125,
-    radius: (t) =>
-      t < 0.55
-        ? 0.039 + 0.005 * Math.pow(1 - t / 0.55, 2)
-        : 0.039 + 0.012 * Math.pow((t - 0.55) / 0.45, 2.2),
-    bodyRough: 0.4,
-    inner: '#d2b48a',
-    lip: '#d9c29b',
-    body: (ctx, w, h) => {
-      gourd(ctx, w, h, '#8f4d22', '#4a2008', 41);
-      // Vetas más claras de la calabaza
-      const r = rng(43);
-      for (let i = 0; i < 30; i++) {
-        ctx.fillStyle = `rgba(230,170,90,${0.08 + r() * 0.12})`;
-        ctx.beginPath();
-        ctx.ellipse(r() * w, r() * h, 20 + r() * 50, 8 + r() * 20, r() * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    },
-    band: {
-      to: 0.5,
-      straight: 0.0475,
-      draw: (ctx, w, h) => {
-        // Cuero crudo con textura de corteza
-        ctx.fillStyle = '#94744c';
-        ctx.fillRect(0, 0, w, h);
-        const r = rng(42);
-        for (let i = 0; i < 420; i++) {
-          ctx.fillStyle = r() > 0.5 ? 'rgba(255,240,215,0.16)' : 'rgba(70,50,30,0.18)';
-          const x = r() * w;
-          const y = r() * h;
-          ctx.fillRect(x, y, 1 + r() * 2, 10 + r() * 40);
-        }
-        noise(ctx, w, h, 44, 0.06);
-        // Costura al frente: tiento cruzado en X
-        atFront(ctx, w, (x) => {
-          ctx.strokeStyle = 'rgba(60,40,20,0.5)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-          ctx.stroke();
-          ctx.strokeStyle = '#ece4d2';
-          ctx.lineWidth = 6;
-          for (let y = h * 0.08; y < h * 0.9; y += 26) {
-            ctx.beginPath();
-            ctx.moveTo(x - 13, y);
-            ctx.lineTo(x + 13, y + 20);
-            ctx.moveTo(x + 13, y);
-            ctx.lineTo(x - 13, y + 20);
-            ctx.stroke();
-          }
-        });
-        // Monograma grabado (personalizable), a un costado
-        const mx = w * 0.3;
-        ctx.strokeStyle = 'rgba(80,55,30,0.55)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(mx - 64, h * 0.18, 128, h * 0.66);
-        ctx.strokeRect(mx - 58, h * 0.21, 116, h * 0.6);
-        ctx.beginPath();
-        ctx.moveTo(mx, h * 0.21);
-        ctx.lineTo(mx, h * 0.81);
-        ctx.moveTo(mx - 58, h * 0.51);
-        ctx.lineTo(mx + 58, h * 0.51);
-        ctx.stroke();
-        text(ctx, 'M', mx - 29, h * 0.37, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-        text(ctx, 'G', mx + 29, h * 0.37, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-        text(ctx, 'R', mx - 29, h * 0.66, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-        text(ctx, 'C', mx + 29, h * 0.66, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-      },
     },
   },
 
@@ -2038,6 +1964,8 @@ const MATES: Record<MateStyle, MateDef> = {
 };
 
 export function buildMateModel(style: MateStyle) {
+  // El criollo tiene modelo propio (calabaza dentro de un anillo de cuero)
+  if (style === 'criollo') return buildCriollo();
   const def = MATES[style];
   const g = new THREE.Group();
   const N = 28;
