@@ -60,6 +60,7 @@ export type ColorOption = { id: string; label: string; swatch: string };
 
 const NEGRO: ColorOption = { id: 'negro', label: 'Negro', swatch: '#1f1d1c' };
 const CHOCOLATE: ColorOption = { id: 'chocolate', label: 'Chocolate', swatch: '#4a2a19' };
+const MARRON: ColorOption = { id: 'marron', label: 'Marrón', swatch: '#7a3c1d' };
 const BLANCO: ColorOption = { id: 'blanco', label: 'Blanco', swatch: '#f4f1ea' };
 
 export type Option = {
@@ -266,9 +267,10 @@ export const OPTIONS: Option[] = [
     id: 'mate-camionero',
     category: 'mate',
     name: 'Camionero',
-    description: 'El clásico de cuero con patitas y virola lisa bien ancha.',
+    description:
+      'El clásico de calabaza forrada en cuero, con 4 patas y virola de acero inoxidable lisa.',
     shopHref: '/shop?category=mate',
-    colors: [NEGRO, CHOCOLATE],
+    colors: [MARRON, NEGRO],
     shape: { kind: 'mate', style: 'camioneroClasico' },
   },
 
@@ -276,9 +278,10 @@ export const OPTIONS: Option[] = [
     id: 'mate-imperial',
     category: 'mate',
     name: 'Imperial',
-    description: 'Calabaza forrada en cuero con patas cosidas y virola de alpaca cincelada.',
+    description:
+      'Calabaza forrada en cuero, panzona, con 4 patas cosidas, guarda de alpaca grabada y virola de acero.',
     shopHref: '/shop?category=mate',
-    colors: [NEGRO, CHOCOLATE],
+    colors: [CHOCOLATE, NEGRO],
     shape: { kind: 'mate', style: 'imperial' },
   },
 
