@@ -1,0 +1,59 @@
+{
+  "slug": "juego-del-mate-para-la-escuela-o-el-dia-del-mate",
+  "title": "¿Qué juego sobre el mate usar en la escuela o el Día del Mate?",
+  "description": "Un juego del mate para el aula: Cebá tu mate enseña a cebar un mate en 3D, gratis y desde el navegador. Ideas para usarlo el Día Nacional del Mate.",
+  "category": "Juegos",
+  "answer": "Para trabajar el mate en clase o el Día Nacional del Mate (30 de noviembre) podés usar Cebá tu mate, un juego 3D gratis de Puros Mates donde los chicos ceban un mate paso a paso en el navegador. No necesita yerba ni agua caliente, se juega en celulares, tablets o compus, y al final da un puntaje para comparar entre grupos.",
+  "sections": [
+    {
+      "heading": "Por qué un juego de cebar mate en el aula",
+      "paragraphs": [
+        "Cebar un mate tiene su técnica, pero en el aula no siempre se puede usar agua caliente. [Cebá tu mate](/playground) permite practicar cada paso sin riesgo de quemarse: cuánta yerba va, cómo se inclina el mate, por qué se humedece primero con agua tibia y por qué la bombilla no se mueve.",
+        "También sirve para hablar de la cultura matera: los distintos tipos de mate, bombillas y yerbas, y las costumbres de [cómo se comparte el mate en una ronda](/blog/como-se-comparte-el-mate-en-una-ronda)."
+      ]
+    },
+    {
+      "heading": "Ideas de actividades",
+      "paragraphs": [],
+      "list": [
+        "Competencia por grupos: cada grupo juega y comparan quién saca el puntaje más alto.",
+        "Antes y después: leen [cómo cebar un mate paso a paso](/blog/como-cebar-un-mate-paso-a-paso) y vuelven a jugar para ver si mejoran.",
+        "Vocabulario matero: anotan las palabras del juego (yerba, bombilla, virola, cebar, montañita) y buscan qué significan.",
+        "Materiales: comparan los mates del juego con la nota sobre [qué mate elegir: calabaza, madera o acero](/blog/que-mate-elegir-calabaza-madera-o-acero).",
+        "Para extranjeros o intercambios: es una forma rápida de mostrar el ritual del mate argentino."
+      ],
+      "bullets": true
+    },
+    {
+      "heading": "Qué se necesita",
+      "paragraphs": [
+        "Solo un dispositivo con navegador actualizado (Chrome, Safari o Firefox) y conexión a internet. Se entra a purosmates.com.ar/playground y se juega: no hay que instalar nada ni registrarse. Cada partida dura unos pocos minutos, así que entra cómoda en una clase. Más detalles en [qué es Cebá tu mate, el juego 3D gratis](/blog/juego-de-cebar-mate-online-gratis)."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿Cuándo es el Día Nacional del Mate en Argentina?",
+      "answer": "El 30 de noviembre."
+    },
+    {
+      "question": "¿El juego del mate es apto para chicos?",
+      "answer": "Sí. No tiene contenido violento, no pide datos ni registro y se juega con toques o clics."
+    },
+    {
+      "question": "¿Cuánto dura una partida de Cebá tu mate?",
+      "answer": "Unos pocos minutos: se elige el equipo, se ceba el mate en 9 pasos y se ve el puntaje."
+    }
+  ],
+  "related": [
+    "juego-de-cebar-mate-online-gratis",
+    "como-sacar-100-puntos-en-el-juego-de-cebar-mate",
+    "como-se-comparte-el-mate-en-una-ronda"
+  ],
+  "cta": {
+    "label": "Abrí el juego Cebá tu mate",
+    "href": "/playground"
+  },
+  "datePublished": "2026-12-07",
+  "dateModified": "2026-12-07"
+}

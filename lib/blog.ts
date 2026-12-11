@@ -50,6 +50,7 @@ export const CATEGORY_ORDER = [
   'Cuidados',
   'Materiales y tipos',
   'Uso',
+  'Juegos',
   'Guía de compra',
   'Guías de compra',
   'Guía',
