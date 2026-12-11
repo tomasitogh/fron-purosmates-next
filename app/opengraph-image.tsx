@@ -15,13 +15,13 @@ export const size = {
 export const contentType = 'image/png';
 
 export default async function Image() {
-  // Font loading
+  // Font loading. Si el CDN no responde se usa la fuente por defecto: una
+  // fuente que no baja no puede romper el build (esta imagen se genera ahí).
   const interSemiBold = await fetch(
-    new URL(
-      'https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/files/inter-latin-600-normal.woff',
-      import.meta.url
-    )
-  ).then((res) => res.arrayBuffer());
+    'https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/files/inter-latin-600-normal.woff'
+  )
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .catch(() => null);
 
   // Logo loading
   const logoData = await readFile(join(process.cwd(), 'public/logo-purosmates.png'));
@@ -58,19 +58,17 @@ export default async function Image() {
         <img src={logoSrc} width="150" height="150" alt="Logo Puros Mates" />
       </div>
       <div style={{ fontWeight: 600, fontSize: 60, marginBottom: 10 }}>PUROS MATES</div>
-      <div style={{ fontSize: 32, opacity: 0.9 }}>Tienda Online de Mates y Accesorios</div>
+      <div style={{ fontSize: 32, opacity: 0.9 }}>Tienda Online de Mates, Yerbas y Accesorios</div>
     </div>,
     // ImageResponse options
     {
       ...size,
-      fonts: [
-        {
-          name: 'Inter',
-          data: interSemiBold,
-          style: 'normal',
-          weight: 600,
-        },
-      ],
+      // Sin `fonts`, ImageResponse usa su fuente por defecto (Noto Sans).
+      ...(interSemiBold && {
+        fonts: [
+          { name: 'Inter', data: interSemiBold, style: 'normal' as const, weight: 600 as const },
+        ],
+      }),
     }
   );
 }

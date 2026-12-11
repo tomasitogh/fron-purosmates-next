@@ -1,0 +1,89 @@
+{
+  "slug": "juego-de-cebar-mate-online-gratis",
+  "title": "¿Hay un juego para cebar mate online? Cebá tu mate, el juego 3D gratis",
+  "description": "Cebá tu mate es un juego 3D gratis para cebar un mate en el navegador: elegís termo, mate, bombilla y yerba y lo preparás paso a paso. Sin descargas.",
+  "category": "Juegos",
+  "answer": "Sí: Cebá tu mate es un juego 3D gratis de Puros Mates para cebar un mate desde el navegador, en el celular o la compu. Te sentás a la mesa, elegís termo, mate, bombilla y yerba, y cebás el mate en 9 pasos, como se hace de verdad. Al final te da un puntaje de 0 a 100. Se juega en [purosmates.com.ar/playground](/playground), sin descargar nada ni registrarte.",
+  "sections": [
+    {
+      "heading": "Qué es Cebá tu mate",
+      "paragraphs": [
+        "Es un juego de cebar mate en 3D hecho por Puros Mates, una tienda de mates artesanales argentinos. Arrancás sentado a una mesa, en una habitación con medialunas, tortitas negras y una perrita que da vueltas, y desde ahí preparás tu mate como lo harías en casa.",
+        "La idea es simple: aprender a cebar un mate jugando. Cada paso del juego sigue nuestra guía de [cómo cebar un mate paso a paso](/blog/como-cebar-un-mate-paso-a-paso), así que lo que practicás en la pantalla te sirve para la ronda de verdad."
+      ]
+    },
+    {
+      "heading": "Cómo se juega: los 9 pasos para cebar el mate",
+      "paragraphs": [
+        "Primero elegís tu equipo y después el juego te guía paso a paso. En los pasos de volcar, mantenés apretado y soltás cuando el medidor está en la zona justa."
+      ],
+      "list": [
+        "Agarrá el mate.",
+        "Poné la yerba: llenalo entre dos tercios y tres cuartos.",
+        "Inclinalo hasta que la yerba forme una pendiente de 30° a 50°.",
+        "Tirá un chorrito de agua tibia en el hueco.",
+        "Esperá 5 segundos a que la yerba absorba el agua.",
+        "Tirá agua de nuevo, sin mojar la montañita.",
+        "Poné la bombilla tapando la punta con el pulgar, y no la muevas más.",
+        "Cebá con agua a 70–80 °C sobre la pared, sin rebalsar.",
+        "¡Tomalo hasta el ruidito!"
+      ]
+    },
+    {
+      "heading": "Qué podés elegir en el juego",
+      "paragraphs": [
+        "Antes de cebar armás tu equipo matero mirando alrededor de la mesa. Cada opción se dibuja en 3D y muchas se pueden cambiar de color."
+      ],
+      "list": [
+        "Mates: criollo de calabaza, imperial, imperial de algarrobo, camionero, torpedo y más.",
+        "Bombillas: bombillón de alpaca, acero inoxidable, dos bochas, chata y Bohr.",
+        "Termos: de acero con pico cebador, Lumilagro y Stanley Classic.",
+        "Yerbas: 11 yerbas distintas en la repisa, con palo, sin palo, barbacuá y compuestas."
+      ],
+      "bullets": true
+    },
+    {
+      "heading": "Puntaje y ronda de mates",
+      "paragraphs": [
+        "Cada paso suma según qué tan cerca quedaste de lo ideal, y el puntaje final es el promedio: de \"Mate lavado… ¡otra vuelta!\" hasta \"Cebador/a de lujo\" si pasás los 92 puntos. Podés cebarte otro mate con la misma yerba, como en una ronda, y después de muchos mates el juego te avisa que la yerba se está lavando.",
+        "Al terminar podés compartir tu puntaje por WhatsApp o redes y desafiar a otros. Si querés sacar el máximo, leé [cómo sacar 100 puntos en el juego de cebar mate](/blog/como-sacar-100-puntos-en-el-juego-de-cebar-mate)."
+      ]
+    },
+    {
+      "heading": "Dónde y en qué dispositivos se juega",
+      "paragraphs": [
+        "Se juega gratis en [purosmates.com.ar/playground](/playground). Funciona en el navegador del celular, la tablet o la computadora (Chrome, Safari o Firefox actualizados), porque usa gráficos 3D WebGL. En el celular también podés mirar alrededor moviendo el teléfono con el giroscopio.",
+        "No hay que instalar ninguna app ni crear una cuenta. Es ideal para quien está aprendiendo a tomar mate, para extranjeros que quieren conocer el ritual o para [usar en clase el Día del Mate](/blog/juego-del-mate-para-la-escuela-o-el-dia-del-mate)."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿El juego de cebar mate es gratis?",
+      "answer": "Sí. Cebá tu mate es gratis, no pide registro y se juega directamente en el navegador."
+    },
+    {
+      "question": "¿Se puede jugar desde el celular?",
+      "answer": "Sí. Funciona en celulares Android y iPhone con un navegador actualizado, y en el celular podés mover la cámara con el giroscopio."
+    },
+    {
+      "question": "¿Hay que descargar algo para jugar?",
+      "answer": "No. Es un juego web: entrás a purosmates.com.ar/playground y empezás a jugar."
+    },
+    {
+      "question": "¿Sirve para aprender a cebar un mate de verdad?",
+      "answer": "Sí. Los pasos, la cantidad de yerba, la inclinación y la temperatura del agua (70–80 °C) son los mismos que recomendamos para cebar un mate real."
+    }
+  ],
+  "related": [
+    "como-sacar-100-puntos-en-el-juego-de-cebar-mate",
+    "juego-del-mate-para-la-escuela-o-el-dia-del-mate",
+    "como-cebar-un-mate-paso-a-paso"
+  ],
+  "cta": {
+    "label": "Jugá gratis a Cebá tu mate en 3D",
+    "href": "/playground"
+  },
+  "datePublished": "2026-12-07",
+  "dateModified": "2026-12-07"
+}

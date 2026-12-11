@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { join } from 'path';
 import { readFile } from 'fs/promises';
+import { formatPrice, getPublicPrice } from '@/lib/stock';
 
 // Route segment config
 export const runtime = 'nodejs';
@@ -18,6 +19,9 @@ export const contentType = 'image/png';
 interface Product {
   name: string;
   price: number;
+  totalStock?: number | null;
+  stock?: number | null;
+  variants?: { stock?: number | null }[] | null;
   description: string;
   category: { description: string };
   images: { url: string }[];
@@ -115,6 +119,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     );
   }
 
+  // Sin stock no se muestra el precio: puede haber quedado viejo.
+  const publicPrice = getPublicPrice(product);
+
   let productImage = product.images && product.images.length > 0 ? product.images[0].url : null;
 
   // Fix for Cloudinary WebP images in OG generation (not always supported)
@@ -184,7 +191,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               gap: '10px',
             }}
           >
-            <span>${product.price.toLocaleString('es-AR')}</span>
+            <span>{publicPrice === null ? 'Sin stock' : formatPrice(publicPrice)}</span>
           </div>
         </div>
 

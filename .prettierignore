@@ -7,3 +7,6 @@ package-lock.json
 *.tsbuildinfo
 prisma/*.backup
 .claude
+
+# Lo genera ESLint (--prune-suppressions) con su propio formato
+eslint-suppressions.json

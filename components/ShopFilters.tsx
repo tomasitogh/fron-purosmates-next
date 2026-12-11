@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Check, X, ChevronDown, ChevronUp } from 'lucide-react';
+import NumberInput from '@/components/NumberInput';
 
 interface ShopFiltersProps {
   categories: { id: number; description: string; active: boolean }[];
@@ -101,24 +102,22 @@ export default function ShopFilters({
           <div className="flex gap-2">
             <div className="flex-1">
               <label className="mb-1 block text-xs text-gray-500">Mínimo</label>
-              <input
-                type="number"
+              <NumberInput
+                min={0}
                 value={pendingPriceRange[0]}
-                onChange={(e) =>
-                  setPendingPriceRange([Number(e.target.value), pendingPriceRange[1]])
-                }
+                emptyValue={0}
+                onValueChange={(n) => setPendingPriceRange([n, pendingPriceRange[1]])}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-base sm:text-sm"
                 placeholder="0"
               />
             </div>
             <div className="flex-1">
               <label className="mb-1 block text-xs text-gray-500">Máximo</label>
-              <input
-                type="number"
+              <NumberInput
+                min={0}
                 value={pendingPriceRange[1]}
-                onChange={(e) =>
-                  setPendingPriceRange([pendingPriceRange[0], Number(e.target.value)])
-                }
+                emptyValue={priceRange[1]}
+                onValueChange={(n) => setPendingPriceRange([pendingPriceRange[0], n])}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-base sm:text-sm"
                 placeholder={priceRange[1].toString()}
               />

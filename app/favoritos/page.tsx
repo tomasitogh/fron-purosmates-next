@@ -11,6 +11,7 @@ import { normalizeProduct, Product } from '@/redux/productSlice';
 import ProductImagePreview from '@/components/ProductImagePreview';
 import FavoriteButton from '@/components/FavoriteButton';
 import axios from 'axios';
+import { formatPrice, getPublicPrice, productHasStock } from '@/lib/stock';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
 
@@ -95,9 +96,8 @@ export default function FavoritosPage() {
         ) : products.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
             {products.map((product) => {
-              const variants = product.variants ?? [];
-              const hasStock = variants.some((v) => v.stock > 0);
-              const outOfStock = !hasStock;
+              const outOfStock = !productHasStock(product);
+              const publicPrice = getPublicPrice(product);
 
               return (
                 <div
@@ -135,9 +135,11 @@ export default function FavoritosPage() {
                       {product.category?.description}
                     </p>
                     <div className="mt-auto pt-2">
-                      <span className="text-lg font-bold text-[#254642]">
-                        ${product.price.toLocaleString('es-AR')}
-                      </span>
+                      {publicPrice !== null && (
+                        <span className="text-lg font-bold text-[#254642]">
+                          {formatPrice(publicPrice)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

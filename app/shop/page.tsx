@@ -76,7 +76,7 @@ const defaultMetadata: Metadata = {
   // The layout template renders: "Catálogo de Productos | Puros Mates"
   title: 'Catálogo de Productos',
   description:
-    'Explora nuestra amplia variedad de mates, bombillas y accesorios artesanales. Elige la mejor calidad para tu set matero.',
+    'Explora nuestra amplia variedad de mates, bombillas, yerbas y accesorios artesanales. Elige la mejor calidad para tu set matero.',
   alternates: {
     // Category filtering is client-side: /shop?category=... serves the exact
     // same HTML as /shop, so every query variant must canonicalize to /shop
@@ -187,8 +187,8 @@ export default async function ShopPage() {
   const [products, categoriesData] = await Promise.all([getProducts(), getCategories()]);
   const categories = Array.isArray(categoriesData)
     ? categoriesData
-    : (categoriesData as any)?.content && Array.isArray((categoriesData as any).content)
-      ? (categoriesData as any).content
+    : categoriesData?.content && Array.isArray(categoriesData.content)
+      ? categoriesData.content
       : [];
 
   return (

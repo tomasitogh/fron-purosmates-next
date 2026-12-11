@@ -3,9 +3,11 @@
  * paquetes de yerba con su etiqueta pintada en un <canvas> y mates hechos con
  * LatheGeometry (un perfil 2D que se gira 360°, como en un torno).
  */
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 import type { BombillaStyle, MateStyle, TermoStyle, YerbaBrand } from './catalog';
+import { buildCriollo } from './criollo';
+import { buildLeatherMate } from './leatherMates';
 
 // ─── Helpers compartidos ────────────────────────────────────────────────────
 
@@ -1155,11 +1157,6 @@ function atFront(ctx: CanvasRenderingContext2D, w: number, fn: (x: number) => vo
   fn(w);
 }
 
-/**
- * Virola del imperial. El lathe va de abajo (v=0) a la boca (v=1): el tercio de
- * abajo del canvas es la banda cincelada (medallones ovalados con volutas) y el
- * resto es el borde plano pulido.
- */
 /** Trenza de tiento crudo (para el toro del borde de la funda). */
 function braidTexture() {
   const tex = canvasTexture(512, 64, (ctx, w, h) => {
@@ -1486,67 +1483,7 @@ function premiumVirola(ctx: CanvasRenderingContext2D, w: number, h: number) {
   }
 }
 
-function imperialVirola(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#f7f7f5');
-  g.addColorStop(0.35, '#cfd0ce');
-  g.addColorStop(0.66, '#f2f2f0');
-  g.addColorStop(1, '#c9c7c0');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  const y0 = h * 0.667;
-  const bh = h - y0;
-  ctx.fillStyle = '#dcdad3';
-  ctx.fillRect(0, y0, w, bh);
-  const ink = 'rgba(50,50,48,0.5)';
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  ctx.lineWidth = 1.6;
-  for (const y of [y0 + bh * 0.08, y0 + bh * 0.92]) ctx.fillRect(0, y - 1, w, 2);
-  const cy = y0 + bh * 0.5;
-  for (let x = 46; x < w + 46; x += 92) {
-    // Medallón ovalado con rombo al centro
-    ctx.beginPath();
-    ctx.ellipse(x, cy, 20, bh * 0.3, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(x, cy, 15, bh * 0.21, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x, cy - bh * 0.15);
-    ctx.lineTo(x + 7, cy);
-    ctx.lineTo(x, cy + bh * 0.15);
-    ctx.lineTo(x - 7, cy);
-    ctx.closePath();
-    ctx.stroke();
-    // Volutas tipo paisley entre medallones
-    for (const dir of [-1, 1]) {
-      const sx = x + dir * 46;
-      ctx.beginPath();
-      ctx.moveTo(sx - dir * 18, cy + bh * 0.2);
-      ctx.bezierCurveTo(sx - dir * 10, cy - bh * 0.35, sx + dir * 10, cy - bh * 0.1, sx, cy);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(sx, cy, 4, 0, Math.PI * 2);
-      ctx.stroke();
-      for (let k = 0; k < 4; k++) {
-        ctx.beginPath();
-        ctx.ellipse(
-          sx - dir * (10 + k * 4),
-          cy + bh * (0.05 + k * 0.04),
-          3,
-          1.5,
-          dir * 0.6,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
-      }
-    }
-  }
-}
-
-const MATES: Record<MateStyle, MateDef> = {
+const MATES: Record<Exclude<MateStyle, 'criollo' | 'camioneroClasico' | 'imperial'>, MateDef> = {
   mu: {
     // Forma de ubre: 3 lóbulos, punta redondeada abajo y boca ondulada
     height: 0.13,
@@ -1623,81 +1560,6 @@ const MATES: Record<MateStyle, MateDef> = {
           }
         }
       }
-    },
-  },
-
-  criollo: {
-    // Calabaza alta con boca en trompeta y funda recta de cuero crudo cosida en X
-    height: 0.125,
-    radius: (t) =>
-      t < 0.55
-        ? 0.039 + 0.005 * Math.pow(1 - t / 0.55, 2)
-        : 0.039 + 0.012 * Math.pow((t - 0.55) / 0.45, 2.2),
-    bodyRough: 0.4,
-    inner: '#d2b48a',
-    lip: '#d9c29b',
-    body: (ctx, w, h) => {
-      gourd(ctx, w, h, '#8f4d22', '#4a2008', 41);
-      // Vetas más claras de la calabaza
-      const r = rng(43);
-      for (let i = 0; i < 30; i++) {
-        ctx.fillStyle = `rgba(230,170,90,${0.08 + r() * 0.12})`;
-        ctx.beginPath();
-        ctx.ellipse(r() * w, r() * h, 20 + r() * 50, 8 + r() * 20, r() * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    },
-    band: {
-      to: 0.5,
-      straight: 0.0475,
-      draw: (ctx, w, h) => {
-        // Cuero crudo con textura de corteza
-        ctx.fillStyle = '#94744c';
-        ctx.fillRect(0, 0, w, h);
-        const r = rng(42);
-        for (let i = 0; i < 420; i++) {
-          ctx.fillStyle = r() > 0.5 ? 'rgba(255,240,215,0.16)' : 'rgba(70,50,30,0.18)';
-          const x = r() * w;
-          const y = r() * h;
-          ctx.fillRect(x, y, 1 + r() * 2, 10 + r() * 40);
-        }
-        noise(ctx, w, h, 44, 0.06);
-        // Costura al frente: tiento cruzado en X
-        atFront(ctx, w, (x) => {
-          ctx.strokeStyle = 'rgba(60,40,20,0.5)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-          ctx.stroke();
-          ctx.strokeStyle = '#ece4d2';
-          ctx.lineWidth = 6;
-          for (let y = h * 0.08; y < h * 0.9; y += 26) {
-            ctx.beginPath();
-            ctx.moveTo(x - 13, y);
-            ctx.lineTo(x + 13, y + 20);
-            ctx.moveTo(x + 13, y);
-            ctx.lineTo(x - 13, y + 20);
-            ctx.stroke();
-          }
-        });
-        // Monograma grabado (personalizable), a un costado
-        const mx = w * 0.3;
-        ctx.strokeStyle = 'rgba(80,55,30,0.55)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(mx - 64, h * 0.18, 128, h * 0.66);
-        ctx.strokeRect(mx - 58, h * 0.21, 116, h * 0.6);
-        ctx.beginPath();
-        ctx.moveTo(mx, h * 0.21);
-        ctx.lineTo(mx, h * 0.81);
-        ctx.moveTo(mx - 58, h * 0.51);
-        ctx.lineTo(mx + 58, h * 0.51);
-        ctx.stroke();
-        text(ctx, 'M', mx - 29, h * 0.37, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-        text(ctx, 'G', mx + 29, h * 0.37, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-        text(ctx, 'R', mx - 29, h * 0.66, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-        text(ctx, 'C', mx + 29, h * 0.66, 'bold 50px Georgia, serif', 'rgba(80,55,30,0.7)');
-      },
     },
   },
 
@@ -1956,88 +1818,14 @@ const MATES: Record<MateStyle, MateDef> = {
       draw: (ctx, w, h) => torpedoVirola(ctx, w, h),
     },
   },
-
-  camioneroClasico: {
-    height: 0.115,
-    radius: (t) => 0.034 + 0.022 * Math.sin(Math.min(t / 0.7, 1) * (Math.PI / 2)),
-    bodyRough: 0.6,
-    inner: '#a8743f',
-    legs: true,
-    colors: [LEATHER.negro, LEATHER.chocolate],
-    body: (ctx, w, h, c) => {
-      leather(ctx, w, h, c.leather ?? '#2b2321', 161);
-      // Costuras verticales del cuero
-      ctx.strokeStyle = 'rgba(200,190,175,0.7)';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([8, 10]);
-      for (const u of [0.17, 0.5, 0.83]) {
-        ctx.beginPath();
-        ctx.moveTo(w * u, h * 0.12);
-        ctx.lineTo(w * u, h);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-    },
-    virola: {
-      points: [
-        [0.0555, 0.1],
-        [0.059, 0.104],
-        [0.0605, 0.118],
-        [0.057, 0.121],
-        [0.053, 0.12],
-      ],
-      draw: (ctx, w, h) => {
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#f2f2ee');
-        g.addColorStop(0.5, '#cfcdc6');
-        g.addColorStop(1, '#e8e6e0');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-      },
-    },
-  },
-  imperial: {
-    height: 0.095,
-    radius: (t) =>
-      0.018 +
-      0.04 * Math.sin(Math.min(t / 0.55, 1) * (Math.PI / 2)) -
-      (t > 0.55 ? (t - 0.55) * 0.018 : 0),
-    bodyRough: 0.5,
-    inner: '#d9c4a0',
-    legs: true,
-    colors: [LEATHER.negro, LEATHER.chocolate],
-    body: (ctx, w, h, c) => {
-      leather(ctx, w, h, c.leather ?? '#1f1d1c', 181);
-      // Arrugas y brillos del cuero moldeado
-      const r = rng(182);
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 40; i++) {
-        ctx.strokeStyle = r() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.18)';
-        const x = r() * w;
-        const y = r() * h;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x + 20, y + (r() - 0.5) * 30, x + 30 + r() * 40, y + (r() - 0.5) * 20);
-        ctx.stroke();
-      }
-    },
-    virola: {
-      // Banda cincelada ancha + borde superior plano y pulido
-      points: [
-        [0.0548, 0.074],
-        [0.0522, 0.092],
-        [0.051, 0.111],
-        [0.0522, 0.113],
-        [0.0522, 0.119],
-        [0.036, 0.1205],
-        [0.0352, 0.116],
-      ],
-      draw: (ctx, w, h) => imperialVirola(ctx, w, h),
-    },
-  },
 };
 
 export function buildMateModel(style: MateStyle) {
+  // El criollo tiene modelo propio (calabaza dentro de un anillo de cuero)
+  if (style === 'criollo') return buildCriollo();
+  // Camionero e imperial clásicos: cuero con costuras, patas y virola de acero
+  if (style === 'camioneroClasico') return buildLeatherMate('camionero', 'marron');
+  if (style === 'imperial') return buildLeatherMate('imperial', 'chocolate');
   const def = MATES[style];
   const g = new THREE.Group();
   const N = 28;

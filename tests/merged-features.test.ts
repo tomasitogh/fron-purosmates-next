@@ -18,7 +18,11 @@ import {
   VIROLA_LINE_ARC_PATH,
   ringClipPathData,
   ringTextPathData,
+  ringTextPathDataInverted,
   shapePoints,
+  svgTextCirclePathData,
+  svgVirolaTextRotation,
+  virolaTextNodeRotation,
   CRIOLLO_WIDTH,
   CRIOLLO_HEIGHT,
   CRIOLLO_STORAGE_KEY,
@@ -151,6 +155,7 @@ interface TextEl {
   rotation: number;
   x?: number;
   y?: number;
+  flipped?: boolean;
 }
 
 interface PathEl {
@@ -181,7 +186,7 @@ function shapeToSvg(el: ShapeEl): string {
   if (el.shape === 'heart') {
     return `<path d="${HEART_PATH}" transform="${transform}" fill="${ENGRAVE_COLOR}"/>`;
   }
-  const points = shapePoints(el.shape as any);
+  const points = shapePoints(el.shape);
   const pairs: string[] = [];
   for (let i = 0; i < points.length; i += 2) {
     pairs.push(`${points[i]},${points[i + 1]}`);
@@ -203,12 +208,16 @@ function elementToSvg(el: Element, isLeather = false): string {
           `${escapeXml(el.text)}</text>`
         );
       }
-      return (
-        `<g transform="rotate(${(el.angle ?? 0) + el.rotation})">` +
-        `<text font-family="'${escapeXml(el.fontFamily)}', sans-serif" font-size="${el.fontSize}" fill="${ENGRAVE_COLOR}" dominant-baseline="central" text-anchor="middle">` +
-        `<textPath href="#virola-text-circle" xlink:href="#virola-text-circle" startOffset="50%">${escapeXml(el.text)}</textPath>` +
-        `</text></g>`
-      );
+      {
+        const circleId = el.flipped ? 'virola-text-circle-inv' : 'virola-text-circle';
+        const rotation = svgVirolaTextRotation((el.angle ?? 0) + el.rotation, el.flipped);
+        return (
+          `<g transform="rotate(${rotation})">` +
+          `<text font-family="'${escapeXml(el.fontFamily)}', sans-serif" font-size="${el.fontSize}" fill="${ENGRAVE_COLOR}" dominant-baseline="central" text-anchor="middle">` +
+          `<textPath href="#${circleId}" xlink:href="#${circleId}" startOffset="50%">${escapeXml(el.text)}</textPath>` +
+          `</text></g>`
+        );
+      }
     case 'shape':
       return shapeToSvg(el);
     case 'path':
@@ -244,6 +253,32 @@ describe('generador SVG del customizer', () => {
     );
     assert.ok(svg.includes('MATE &amp; VIROLA'), 'El texto va escapado');
     assert.ok(svg.includes(`'Montserrat', sans-serif`));
+  });
+
+  void it('texto virola invertido: usa la circunferencia anti-horaria y compensa los 180°', () => {
+    const normal = elementToSvg({
+      type: 'text',
+      text: 'GERO',
+      fontFamily: 'Bebas Neue',
+      fontSize: 22,
+      angle: 0,
+      rotation: 0,
+    });
+    assert.ok(normal.includes('href="#virola-text-circle"'));
+    assert.ok(normal.includes('rotate(0)'));
+
+    const flipped = elementToSvg({
+      type: 'text',
+      text: 'ARQUITECTO',
+      fontFamily: 'Bebas Neue',
+      fontSize: 22,
+      angle: 180,
+      rotation: 0,
+      flipped: true,
+    });
+    assert.ok(flipped.includes('href="#virola-text-circle-inv"'), flipped);
+    // El path invertido ya centra el texto abajo: a 180° no hace falta rotar
+    assert.ok(flipped.includes('rotate(0)'), flipped);
   });
 
   it('texto virola sin angle explícito (angle undefined) no produce NaN', () => {
@@ -605,5 +640,66 @@ describe('pedido manual de admin (AdminOrders.tsx)', () => {
     assert.deepEqual(validateManualOrder({ ...correo, locality: 'CABA', address: 'Av. 1' }, 2), {
       ok: true,
     });
+  });
+});
+
+// =========================================================================
+// TEXTO INVERTIDO EN LA VIROLA (constants.ts real)
+// =========================================================================
+
+/** Parsea `M x y A r r 0 large sweep x y A ...` → punto inicial y sweep-flags */
+function parseRingPath(d: string) {
+  const n = d
+    .split(/\s+/)
+    .filter((t) => t !== 'M' && t !== 'A')
+    .map(Number);
+  return { start: [n[0], n[1]], sweeps: [n[6], n[13]], mid: [n[7], n[8]] };
+}
+
+void describe('texto invertido en la virola', () => {
+  void it('canvas: el path normal arranca arriba horario y el invertido abajo anti-horario', () => {
+    const normal = parseRingPath(ringTextPathData(TEXT_RADIUS));
+    assert.deepEqual(normal.start, [0, -TEXT_RADIUS]);
+    assert.deepEqual(normal.sweeps, [1, 1]);
+
+    const inv = parseRingPath(ringTextPathDataInverted(TEXT_RADIUS));
+    assert.deepEqual(inv.start, [0, TEXT_RADIUS]);
+    assert.deepEqual(inv.mid, [0, -TEXT_RADIUS]);
+    assert.deepEqual(inv.sweeps, [0, 0], 'anti-horario: glifos hacia el centro');
+  });
+
+  void it('canvas: la rotación del nodo deja el CENTRO del texto en el ángulo pedido', () => {
+    const half = 12;
+    // Normal: arranca en 0° y avanza horario 2*half → centro = rot + half
+    for (const center of [0, 45, 180, 300]) {
+      const rot = virolaTextNodeRotation(center, half, false);
+      assert.equal(rot + half, center);
+    }
+    // Invertido: arranca en 180° y avanza ANTI-horario 2*half → centro = rot + 180 - half
+    for (const center of [0, 90, 180, 270]) {
+      const rot = virolaTextNodeRotation(center, half, true);
+      assert.equal(rot + 180 - half, center);
+    }
+    // Sin flag se comporta como antes (diseños guardados no cambian)
+    assert.equal(virolaTextNodeRotation(30, 5), 25);
+  });
+
+  void it('SVG: el 50% del path cae arriba (normal) o abajo (invertido)', () => {
+    const normal = parseRingPath(svgTextCirclePathData(TEXT_RADIUS));
+    assert.deepEqual(normal.start, [0, TEXT_RADIUS]);
+    assert.deepEqual(normal.mid, [0, -TEXT_RADIUS], 'mitad del recorrido = 12 hs');
+    assert.deepEqual(normal.sweeps, [1, 1]);
+
+    const inv = parseRingPath(svgTextCirclePathData(TEXT_RADIUS, true));
+    assert.deepEqual(inv.start, [0, -TEXT_RADIUS]);
+    assert.deepEqual(inv.mid, [0, TEXT_RADIUS], 'mitad del recorrido = 6 hs');
+    assert.deepEqual(inv.sweeps, [0, 0]);
+  });
+
+  void it('SVG: la rotación del grupo compensa los 180° solo si está invertido', () => {
+    assert.equal(svgVirolaTextRotation(40), 40);
+    assert.equal(svgVirolaTextRotation(40, false), 40);
+    assert.equal(svgVirolaTextRotation(180, true), 0);
+    assert.equal(svgVirolaTextRotation(270, true), 90);
   });
 });

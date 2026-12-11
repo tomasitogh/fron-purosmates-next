@@ -10,20 +10,32 @@
  * La UI (botones, textos, medidores) vive en React (`MateGame.tsx`) y se
  * entera de lo que pasa acá a través de `onChange(snapshot)`.
  */
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { buildMedialunasBoard, buildPortrait, buildTortitasPlate } from './decor';
 import { buildDogBed, Dog } from './dog';
 import {
   mateWaterTexture,
   softDotTexture,
   Steam,
+  WaterStream,
   YERBA_TINT_DRY,
   YERBA_TINT_WET,
+  shapeYerba,
   yerbaMoundGeometry,
   yerbaTexture,
 } from './fx';
 import { playChew, playDing, playSlurp, setPour, type Snack } from './sound';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import {
+  builtinAOContext,
+  convertToTexture,
+  instancedDynamicBufferAttribute,
+  mrt,
+  normalView,
+  pass,
+  screenUV,
+} from 'three/tsl';
 
 import {
   buildBombillaModel,
@@ -92,6 +104,8 @@ export type EngineEvent =
 export type EngineCallbacks = {
   onChange: (s: Snapshot) => void;
   onEvent?: (e: EngineEvent) => void;
+  /** El navegador no pudo iniciar ni WebGPU ni WebGL 2. */
+  onError?: (err: unknown) => void;
 };
 
 // ─── Constantes de la escena (unidades: metros) ─────────────────────────────
@@ -150,6 +164,20 @@ const PREP = {
 };
 
 const PREP_LOOK = new THREE.Vector3(0, TABLE_Y + 0.04, 0.26);
+
+/** Giro del mate sobre la mesa al prepararlo (para que su frente mire a la persona). */
+const MATE_YAW = 0.25;
+/** Cuánto se inclina el mate hacia la cara al tomar (rad). */
+const DRINK_TILT = 0.55;
+/**
+ * Giro (en el marco del mate) del "lado del hueco". La yerba se modela con la
+ * montañita en −X y el hueco en +X; este giro lleva el +X a apuntar a la
+ * persona (la cámara está en +Z del mate). Así, como en un mate de verdad, el
+ * hueco y la bombilla quedan del lado de quien toma y la montañita al fondo.
+ */
+const HOLE_YAW = -Math.PI / 2 - MATE_YAW;
+/** Rotación del marco del hueco respecto del mate. */
+const HOLE_FRAME = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), HOLE_YAW);
 
 /** Inclinación de la yerba (rad) a partir de la cual la montañita está formada del todo. */
 const FULL_MOUND_SLOPE = 0.3;
@@ -271,10 +299,121 @@ function skyTexture() {
   });
 }
 
+// ─── Mapa de entorno del cuarto ─────────────────────────────────────────────
+
+/**
+ * Panorama HDR (equirectangular) del cuarto visto desde los ojos: para cada
+ * dirección se tira un rayo contra las paredes, la mesa, el piso y la ventana.
+ * La ventana vale varias veces más que una pared (es HDR), así que en el metal y
+ * la cerámica aparece el reflejo nítido y brillante de la ventana, como en una
+ * foto de producto junto a una ventana. Se genera por código: no hay archivo.
+ */
+function roomEnvironment() {
+  const W = 512;
+  const H = 256;
+  const data = new Uint16Array(W * H * 4);
+  const half = THREE.DataUtils.toHalfFloat;
+  // Colores ya en lineal (aprox. sRGB^2.2) × la luz que recibe cada superficie
+  const WALL: [number, number, number] = [0.85, 0.75, 0.6];
+  const FLOOR: [number, number, number] = [0.32, 0.18, 0.09];
+  const TABLE: [number, number, number] = [0.6, 0.38, 0.2];
+  const CEIL: [number, number, number] = [0.7, 0.66, 0.6];
+  const room = { x0: -3, x1: 3, y1: 3.1, z0: -1, z1: 3.2 };
+  for (let j = 0; j < H; j++) {
+    // v = 1 arriba; con flipY del DataTexture desactivado, la fila 0 es abajo
+    const lat = ((j + 0.5) / H - 0.5) * Math.PI;
+    for (let i = 0; i < W; i++) {
+      // Convención de Three: u = atan2(z, x) / 2π + 0.5
+      const lon = ((i + 0.5) / W - 0.5) * Math.PI * 2;
+      const dx = Math.cos(lat) * Math.cos(lon);
+      const dz = Math.cos(lat) * Math.sin(lon);
+      const dy = Math.sin(lat);
+      let c: [number, number, number] = WALL;
+      let k = 1;
+      // Distancia a la primera superficie del cuarto (caja) y a la mesa
+      const ts: number[] = [];
+      if (dx > 0) ts.push((room.x1 - EYE.x) / dx);
+      if (dx < 0) ts.push((room.x0 - EYE.x) / dx);
+      if (dz > 0) ts.push((room.z1 - EYE.z) / dz);
+      if (dz < 0) ts.push((room.z0 - EYE.z) / dz);
+      if (dy > 0) ts.push((room.y1 - EYE.y) / dy);
+      if (dy < 0) ts.push((0 - EYE.y) / dy);
+      const t = Math.min(...ts);
+      const hx = EYE.x + dx * t;
+      const hy = EYE.y + dy * t;
+      const hz = EYE.z + dz * t;
+      const tTable = dy < 0 ? (TABLE_Y - EYE.y) / dy : Infinity;
+      const tx = EYE.x + dx * tTable;
+      const tz = EYE.z + dz * tTable;
+      if (tTable < t && Math.abs(tx) < 1.3 && tz > -0.85 && tz < 0.95) {
+        c = TABLE;
+        // La mesa recibe el sol de la ventana: más clara hacia adelante
+        k = 1.1 - (tz + 0.85) * 0.25;
+      } else if (dy < 0 && Math.abs(hy) < 1e-3) {
+        c = FLOOR;
+      } else if (dy > 0 && Math.abs(hy - room.y1) < 1e-3) {
+        c = CEIL;
+        k = 0.8 + Math.max(0, -hz) * 0.15;
+      } else if (Math.abs(hz - room.z0) < 1e-3 && hx > -1.6 && hx < 1.6 && hy > 0.95 && hy < 2.6) {
+        // Ventana: cielo arriba, árboles y pasto abajo, parteluces blancos
+        const mullion =
+          Math.abs(hx - 0.53) < 0.025 || Math.abs(hx + 0.53) < 0.025 || Math.abs(hy - 2.05) < 0.02;
+        if (mullion) {
+          c = [1, 1, 1];
+          k = 2.2;
+        } else if (hy > 1.55) {
+          const s = (hy - 1.55) / 1.05;
+          c = [0.62 + 0.3 * (1 - s), 0.8 + 0.15 * (1 - s), 1];
+          k = 5.5;
+        } else {
+          c = hy > 1.3 ? [0.28, 0.5, 0.22] : [0.38, 0.6, 0.26];
+          k = 2.6;
+        }
+      } else {
+        // Paredes: más luz cerca de la ventana y a la altura de la mesa
+        const nearWin = Math.max(0, 1 - Math.hypot(hx * 0.35, (hz - room.z0) * 0.4));
+        k = 0.55 + nearWin * 0.6;
+      }
+      const o = (j * W + i) * 4;
+      data[o] = half(c[0] * k);
+      data[o + 1] = half(c[1] * k);
+      data[o + 2] = half(c[2] * k);
+      data[o + 3] = half(1);
+    }
+  }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 // ─── Partículas (yerba que cae, gotas) ──────────────────────────────────────
 
+/**
+ * Nube de puntitos con tamaño en pantalla. En WebGPU `THREE.Points` solo dibuja
+ * puntos de 1 px, así que se usa un `Sprite` instanciado: cada instancia es un
+ * cuadradito orientado a la cámara, ubicado según el buffer `pos`.
+ */
+function pointSprites(
+  pos: Float32Array,
+  params: ConstructorParameters<typeof THREE.PointsNodeMaterial>[0]
+) {
+  const attr = new THREE.InstancedBufferAttribute(pos, 3);
+  attr.setUsage(THREE.DynamicDrawUsage);
+  const mat = new THREE.PointsNodeMaterial({ sizeAttenuation: true, ...params });
+  mat.positionNode = instancedDynamicBufferAttribute(attr);
+  const sprite = new THREE.Sprite(mat);
+  sprite.count = pos.length / 3;
+  sprite.frustumCulled = false;
+  return { sprite, attr };
+}
+
 class Particles {
-  readonly points: THREE.Points;
+  readonly points: THREE.Sprite;
+  private attr: THREE.InstancedBufferAttribute;
   private pos: Float32Array;
   private vel: Float32Array;
   private life: Float32Array;
@@ -292,17 +431,14 @@ class Particles {
     this.vel = new Float32Array(max * 3);
     this.life = new Float32Array(max);
     this.killY = new Float32Array(max);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    const mat = new THREE.PointsMaterial({
+    const { sprite, attr } = pointSprites(this.pos, {
       color,
       size,
-      sizeAttenuation: true,
       map: softDotTexture(),
       ...(soft ? { transparent: true, opacity: 0.85, depthWrite: false } : { alphaTest: 0.5 }),
     });
-    this.points = new THREE.Points(geo, mat);
-    this.points.frustumCulled = false;
+    this.points = sprite;
+    this.attr = attr;
   }
 
   spawn(p: THREE.Vector3, v: THREE.Vector3, killY: number) {
@@ -327,12 +463,13 @@ class Particles {
         this.pos[i * 3 + 1] = -100;
       }
     }
-    this.points.geometry.attributes.position.needsUpdate = true;
+    this.attr.needsUpdate = true;
   }
 
   clear() {
     this.life.fill(0);
     for (let i = 0; i < this.max; i++) this.pos[i * 3 + 1] = -100;
+    this.attr.needsUpdate = true;
   }
 }
 
@@ -341,6 +478,8 @@ class Particles {
 type MateParts = {
   profile: THREE.Vector2[];
   top: number;
+  /** Grupo girado `HOLE_YAW`: adentro, +X es el lado del hueco (hacia la persona). */
+  holeFrame: THREE.Group;
   yerbaPivot: THREE.Group;
   yerbaMat: THREE.MeshStandardMaterial;
   yerbaMesh: THREE.Mesh;
@@ -430,7 +569,10 @@ function buildMate(shape: MateShape) {
   yerbaMesh.receiveShadow = true;
   yerbaPivot.add(yerbaMesh);
   yerbaPivot.visible = false;
-  g.add(yerbaPivot);
+  const holeFrame = new THREE.Group();
+  holeFrame.rotation.y = HOLE_YAW;
+  holeFrame.add(yerbaPivot);
+  g.add(holeFrame);
 
   const water = new THREE.Mesh(
     new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
@@ -444,13 +586,13 @@ function buildMate(shape: MateShape) {
     })
   );
   water.visible = false;
-  g.add(water);
+  holeFrame.add(water);
 
   g.add(hitbox(0.075, 0.2));
   return {
     group: g,
     setColor,
-    mate: { profile, top, yerbaPivot, yerbaMat, yerbaMesh, water } satisfies MateParts,
+    mate: { profile, top, holeFrame, yerbaPivot, yerbaMat, yerbaMesh, water } satisfies MateParts,
   };
 }
 
@@ -463,11 +605,13 @@ function buildTermo(shape: TermoShape) {
 // ─── Motor ──────────────────────────────────────────────────────────────────
 
 export class MateEngine {
-  private renderer: THREE.WebGLRenderer;
+  private renderer: THREE.WebGPURenderer;
+  /** Postproceso (oclusión ambiental). `null` hasta que el renderer termina de iniciar. */
+  private pipeline: THREE.RenderPipeline | null = null;
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
-  private clock = new THREE.Clock();
-  private raf = 0;
+  private timer = new THREE.Timer();
+  private mobile: boolean;
   private disposed = false;
   private raycaster = new THREE.Raycaster();
   private items: Item[] = [];
@@ -488,10 +632,9 @@ export class MateEngine {
     homePos: THREE.Vector3;
     homeQuat: THREE.Quaternion;
   } | null = null;
-  private stream: THREE.Mesh;
-  private dust: THREE.Points;
+  private stream = new WaterStream();
+  private dust: { sprite: THREE.Sprite; attr: THREE.InstancedBufferAttribute };
   private resizeObs: ResizeObserver;
-  private envTarget: THREE.WebGLRenderTarget | null = null;
 
   // Cámara
   private yaw = 0;
@@ -503,6 +646,8 @@ export class MateEngine {
   private gyroRef: { yaw: number; pitch: number } | null = null;
   /** Desvío pedido por el giroscopio y su versión suavizada (la que se dibuja). */
   private gyroT = { yaw: 0, pitch: 0 };
+  /** Solo para probar desde la consola (`__mate.debugFov = 14`): fuerza el zoom. */
+  debugFov: number | null = null;
   private gyroOffset = { yaw: 0, pitch: 0 };
 
   // Puntero
@@ -551,16 +696,23 @@ export class MateEngine {
     private cb: EngineCallbacks
   ) {
     const mobile = window.matchMedia('(pointer: coarse)').matches;
-    this.renderer = new THREE.WebGLRenderer({
+    this.mobile = mobile;
+    // WebGPU si el navegador lo tiene; si no, el mismo renderer cae solo a WebGL 2
+    // (mismos materiales y shaders TSL, compilados a GLSL).
+    this.renderer = new THREE.WebGPURenderer({
       antialias: true,
       powerPreference: 'high-performance',
+      // `/playground?webgl` fuerza el respaldo, para probar cómo se ve sin WebGPU
+      forceWebGL: new URLSearchParams(window.location.search).has('webgl'),
     });
     this.perf.ratio = Math.min(window.devicePixelRatio, mobile ? 1.75 : 2);
     this.renderer.setPixelRatio(this.perf.ratio);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    // PCF con radio: sombras de borde suave (PCFSoft ya no existe en WebGPU)
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Neutral respeta los colores de los productos (ACES los saturaba y viraba)
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.domElement.style.touchAction = 'none';
     this.renderer.domElement.style.display = 'block';
     host.appendChild(this.renderer.domElement);
@@ -571,14 +723,8 @@ export class MateEngine {
     this.buildRoom(mobile);
     this.buildItems();
 
-    this.stream = new THREE.Mesh(
-      // El chorro se afina al caer, como el agua de verdad
-      new THREE.CylinderGeometry(0.003, 0.0021, 1, 12).translate(0, -0.5, 0),
-      std('#e8f4ff', { transparent: true, opacity: 0.5, roughness: 0.03 })
-    );
-    this.stream.visible = false;
     this.scene.add(
-      this.stream,
+      this.stream.mesh,
       this.yerbaFx.points,
       this.dropFx.points,
       this.crumbFx.points,
@@ -586,18 +732,7 @@ export class MateEngine {
     );
 
     this.dust = this.buildDust();
-    this.scene.add(this.dust);
-
-    // Filtrado anisótropo al máximo razonable: la mesa, el piso y las etiquetas
-    // se ven nítidos aunque se miren de costado.
-    const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    this.scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material;
-      for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
-        const map = (mat as THREE.MeshStandardMaterial).map;
-        if (map) map.anisotropy = aniso;
-      }
-    });
+    this.scene.add(this.dust.sprite);
 
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(host);
@@ -613,8 +748,69 @@ export class MateEngine {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
 
-    this.loop();
     this.emit(true);
+
+    // Solo en desarrollo: `window.__mate` para probar pasos desde la consola
+    if (process.env.NODE_ENV !== 'production') {
+      (window as unknown as { __mate?: MateEngine }).__mate = this;
+    }
+
+    this.renderer
+      .init()
+      .then(() => {
+        if (this.disposed) return;
+        this.afterInit();
+      })
+      .catch((err: unknown) => this.cb.onError?.(err));
+  }
+
+  /** Lo que necesita el renderer ya iniciado (backend elegido, límites de la GPU). */
+  private afterInit() {
+    // Filtrado anisótropo al máximo razonable: la mesa, el piso y las etiquetas
+    // se ven nítidos aunque se miren de costado.
+    const aniso = Math.min(8, this.renderer.getMaxAnisotropy());
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
+        const map = (mat as THREE.MeshStandardMaterial).map;
+        if (map) map.anisotropy = aniso;
+      }
+    });
+    this.pipeline = this.buildPipeline();
+    void this.renderer.setAnimationLoop(this.loop);
+  }
+
+  /**
+   * Oclusión ambiental (GTAO): oscurece la luz indirecta donde los objetos se
+   * tocan o se acercan (mate sobre la repisa, termo contra la mesa, rincones).
+   * Es lo que hace que las cosas "se apoyen" en vez de flotar. Solo afecta la
+   * luz ambiente/rebote, no el sol directo, así que no ensucia los colores.
+   * En celulares se omite: es la pasada más cara y ahí se nota menos.
+   */
+  private buildPipeline() {
+    const pipeline = new THREE.RenderPipeline(this.renderer);
+    const scenePass = pass(this.scene, this.camera);
+    if (!this.mobile) {
+      const prePass = pass(this.scene, this.camera, { samples: 0 });
+      prePass.setMRT(mrt({ output: normalView }));
+      // Lo transparente (polvo, gotas, vapor, chorro) no tapa luz ambiente, y si
+      // entra en esta pasada sale dibujado como cuadraditos oscuros.
+      prePass.transparent = false;
+      const aoPass = ao(prePass.getTextureNode('depth'), prePass.getTextureNode(), this.camera);
+      aoPass.resolutionScale = 0.5;
+      aoPass.radius.value = 0.3;
+      aoPass.thickness.value = 0.6;
+      aoPass.scale.value = 1.3;
+      aoPass.distanceFallOff.value = 1;
+      // GTAO a media resolución deja grano: el denoise lo alisa respetando bordes
+      const prePassDepth = prePass.getTextureNode('depth');
+      const aoClean = convertToTexture(
+        denoise(aoPass.getTextureNode(), prePassDepth, prePass.getTextureNode(), this.camera)
+      );
+      scenePass.contextNode = builtinAOContext(aoClean.sample(screenUV).r);
+    }
+    pipeline.outputNode = scenePass;
+    return pipeline;
   }
 
   // ── Construcción de la escena ────────────────────────────────────────────
@@ -623,15 +819,15 @@ export class MateEngine {
     const sc = this.scene;
     sc.background = new THREE.Color('#cfe6f5');
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.envTarget = pmrem.fromScene(room, 0.04);
-    sc.environment = this.envTarget.texture;
-    sc.environmentIntensity = 0.45;
-    room.dispose();
-    pmrem.dispose();
+    // Reflejos y luz rebotada: el cuarto visto desde la mesa (el renderer lo
+    // pre-filtra solo). Lo que más se nota es la ventana brillante en las
+    // virolas, los termos y el borde de los mates.
+    sc.environment = roomEnvironment();
+    sc.environmentIntensity = 1;
 
-    sc.add(new THREE.HemisphereLight('#e3f1ff', '#c9a37c', 1.25));
+    // El grueso de la luz rebotada ya viene del mapa del cuarto: el hemisférico
+    // solo completa un poco (si es fuerte aplana todo y la oclusión no se nota).
+    sc.add(new THREE.HemisphereLight('#e3f1ff', '#c9a37c', 0.55));
     const sun = new THREE.DirectionalLight('#fff0d4', 3.2);
     sun.position.set(2.6, 5.2, -7.5);
     sun.target.position.set(0, TABLE_Y, 0);
@@ -645,8 +841,10 @@ export class MateEngine {
     sun.shadow.camera.far = 16;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
+    // Penumbra: el sol entra por una ventana grande, la sombra no es de borde duro
+    sun.shadow.radius = mobile ? 2 : 4;
     sc.add(sun, sun.target);
-    const windowFill = new THREE.DirectionalLight('#d6ebff', 0.7);
+    const windowFill = new THREE.DirectionalLight('#d6ebff', 0.45);
     windowFill.position.set(-1, 2, -3);
     sc.add(windowFill);
 
@@ -885,19 +1083,14 @@ export class MateEngine {
     for (let i = 0; i < n; i++) {
       pos.set([(r() - 0.5) * 2.6, 0.8 + r() * 1.6, -0.9 + r() * 1.4], i * 3);
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    return new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({
-        color: '#fff6dc',
-        size: 0.011,
-        map: softDotTexture(),
-        transparent: true,
-        opacity: 0.5,
-        depthWrite: false,
-      })
-    );
+    return pointSprites(pos, {
+      color: '#fff6dc',
+      size: 0.011,
+      map: softDotTexture(),
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    });
   }
 
   private zoneCenter(cat: Category) {
@@ -1118,19 +1311,31 @@ export class MateEngine {
     const sel = this.selected();
     if (this.s.step === 'grab') {
       sel.mate.tPos.copy(PREP.mate);
-      sel.mate.tQuat.copy(quatZ(0, 0.25));
+      sel.mate.tQuat.copy(quatZ(0, MATE_YAW));
       this.setStep('yerba');
     } else if (this.s.step === 'bombilla' && this.bombillaAnim === 'none') {
       this.bombillaAnim = 'lift';
-      const p = this.holePoint(0.18);
-      sel.bombilla.tPos.copy(p);
-      sel.bombilla.tQuat.copy(quatZ(-0.18, 0.25));
+      // Sube encima del hueco ya con la inclinación final, y después baja
+      const { base, quat } = this.bombillaPose();
+      sel.bombilla.tPos.copy(base).add(this.bombillaAxis(quat).multiplyScalar(0.12));
+      sel.bombilla.tQuat.copy(quat);
     } else if (this.s.step === 'drink' && this.drinkT === 0) {
       this.drinkT = 0.0001;
       this.slurped = false;
-      sel.mate.tPos.set(0.0, 1.12, 0.5);
-      sel.mate.tQuat.setFromEuler(new THREE.Euler(0.35, -0.5, 0.1, 'YXZ'));
-      const { yaw, pitch } = yawPitchTo(new THREE.Vector3(0, 1.12, 0.5));
+      // El mate viene derecho a la boca: no gira sobre sí mismo (la bombilla ya
+      // apunta a la persona), solo se inclina hacia la cámara, y se acerca
+      // hasta que la boquilla queda justo abajo al centro de la vista.
+      const q = new THREE.Quaternion()
+        .setFromAxisAngle(new THREE.Vector3(1, 0, 0), DRINK_TILT)
+        .multiply(quatZ(0, MATE_YAW));
+      const tipLocal = this.bombillaTipInMate();
+      const look = new THREE.Vector3(0, -0.5, -1).normalize();
+      const tip = EYE.clone()
+        .addScaledVector(look, 0.085)
+        .add(new THREE.Vector3(0, -0.03, 0));
+      sel.mate.tQuat.copy(q);
+      sel.mate.tPos.copy(tip.sub(tipLocal.applyQuaternion(q)));
+      const { yaw, pitch } = yawPitchTo(EYE.clone().add(look));
       this.yawT = yaw;
       this.pitchT = pitch;
       this.toast('Slurp… ¡hasta el ruidito!', 'good');
@@ -1203,7 +1408,7 @@ export class MateEngine {
     setPour('yerba', false);
     window.clearTimeout(this.advanceTimer);
     for (const t of this.restockTimers) window.clearTimeout(t);
-    cancelAnimationFrame(this.raf);
+    void this.renderer.setAnimationLoop(null);
     this.resizeObs.disconnect();
     const el = this.renderer.domElement;
     el.removeEventListener('pointerdown', this.onPointerDown);
@@ -1226,12 +1431,17 @@ export class MateEngine {
       // Las luces con sombra tienen su propio render target (el shadow map)
       (o as THREE.DirectionalLight).shadow?.dispose();
     });
-    this.envTarget?.dispose();
-    this.renderer.dispose();
-    // `dispose()` no suelta el contexto WebGL: sin esto, entrar y salir varias
-    // veces de la página acumula contextos hasta que el navegador los descarta.
-    this.renderer.forceContextLoss();
+    (this.scene.environment as THREE.Texture | null)?.dispose();
+    this.pipeline?.dispose();
+    // Con WebGL 2 de respaldo, `dispose()` no suelta el contexto: sin esto, entrar
+    // y salir varias veces de la página acumula contextos hasta que el navegador
+    // los descarta. Con WebGPU el device se destruye en `dispose()`.
+    const gl = (this.renderer.backend as { gl?: WebGL2RenderingContext }).gl;
     el.remove();
+    this.renderer
+      .dispose()
+      .then(() => gl?.getExtension('WEBGL_lose_context')?.loseContext())
+      .catch(() => undefined);
   }
 
   // ── Lógica de pasos ──────────────────────────────────────────────────────
@@ -1261,7 +1471,6 @@ export class MateEngine {
         it.mate.water.visible = false;
         it.mate.yerbaMat.color.copy(YERBA_TINT_DRY);
         it.mate.yerbaMat.roughness = 1;
-        it.mate.yerbaMesh.morphTargetInfluences![0] = 0;
       }
     }
     this.yerbaFill = 0;
@@ -1284,7 +1493,7 @@ export class MateEngine {
     this.s.holding = false;
     this.yerbaFx.clear();
     this.dropFx.clear();
-    this.stream.visible = false;
+    this.stream.clear();
     this.steam.clear();
   }
 
@@ -1337,6 +1546,8 @@ export class MateEngine {
         return;
       }
       this.slope = -THREE.MathUtils.degToRad(Math.min(deg, 55)) * 0.45;
+      // Se vuelve a parar aunque el paso cambie antes del próximo frame
+      this.selected().mate.tQuat.copy(quatZ(0, MATE_YAW));
       const tiltPts = this.bandScore(deg / 100, [0.3, 0.5]);
       this.s.scores.tilt = tiltPts;
       playDing(deg <= 65);
@@ -1393,7 +1604,7 @@ export class MateEngine {
     this.s.phase = 'again';
     const sel = this.selected();
     sel.mate.tPos.copy(PREP.mate);
-    sel.mate.tQuat.copy(quatZ(0, 0.25));
+    sel.mate.tQuat.copy(quatZ(0, MATE_YAW));
     const { yaw, pitch } = yawPitchTo(PREP_LOOK);
     this.yawT = yaw;
     this.pitchT = pitch;
@@ -1440,7 +1651,7 @@ export class MateEngine {
     this.s.phase = 'done';
     const sel = this.selected();
     sel.mate.tPos.copy(PREP.mate);
-    sel.mate.tQuat.copy(quatZ(0, 0.25));
+    sel.mate.tQuat.copy(quatZ(0, MATE_YAW));
     const { yaw, pitch } = yawPitchTo(PREP_LOOK);
     this.yawT = yaw;
     this.pitchT = pitch;
@@ -1448,13 +1659,95 @@ export class MateEngine {
     this.dirty = true;
   }
 
-  /** Punto (mundo) del "hueco" de la yerba, del lado derecho del mate. */
+  /** Partes internas (yerba, agua) del mate elegido. */
+  private mateParts() {
+    const mp = this.selected().mate.mate;
+    if (!mp) throw new Error('El mate elegido no tiene partes internas');
+    return mp;
+  }
+
+  /** Punto (mundo) del "hueco" de la yerba: del lado de la persona. */
   private holePoint(extraY = 0) {
-    const mate = this.selected().mate;
-    const mp = mate.mate!;
+    const mp = this.mateParts();
     const y = this.yerbaY(mp);
     const r = radiusAt(mp.profile, y) * 0.9;
-    return mate.group.localToWorld(new THREE.Vector3(r * 0.38, mp.top + extraY, 0));
+    return mp.holeFrame.localToWorld(new THREE.Vector3(r * 0.45, mp.top + extraY, 0));
+  }
+
+  /**
+   * Cómo queda la bombilla, como en la foto de un mate cebado: apoyada en el
+   * borde del lado de la persona, la boquilla apuntando a quien toma y la
+   * cuchara metida abajo, hacia el fondo, debajo de la montañita.
+   * Devuelve la posición (mundo) del pie de la bombilla y su rotación.
+   */
+  private bombillaPose() {
+    const mp = this.mateParts();
+    const lean = 0.5;
+    // Punto de apoyo: el borde interno de la boca, del lado de la persona. Si el
+    // mate se angosta abajo de la boca (cuello, campana), se corre hacia el
+    // centro para que la bombilla pase por adentro a cualquier altura.
+    let rimR = radiusAt(mp.profile, mp.top) * 0.86;
+    const y0 = this.yerbaY(mp);
+    for (let i = 0; i <= 24; i++) {
+      const y = y0 + ((mp.top - y0) * i) / 24;
+      rimR = Math.min(rimR, radiusAt(mp.profile, y) * 0.8 + (mp.top - y) * Math.tan(lean));
+    }
+    const rest = new THREE.Vector3(rimR, mp.top, 0);
+    // El pie queda bien enterrado en la yerba, pero siempre asoma por encima
+    // del borde un buen tramo (la boquilla y, en las curvas, toda la curva)
+    const length = this.bombillaLength(this.selected().bombilla.group);
+    const maxAlong = Math.max(0.04, length - 0.09);
+    let footY = Math.max(mp.profile[0].y + 0.012, this.yerbaY(mp) - 0.075);
+    footY = Math.max(footY, mp.top - maxAlong * Math.cos(lean));
+    const along = (mp.top - footY) / Math.cos(lean);
+    const foot = rest
+      .clone()
+      .add(new THREE.Vector3(-Math.sin(lean), -Math.cos(lean), 0).multiplyScalar(along));
+    const base = mp.holeFrame.localToWorld(foot);
+    // La bombilla crece en +Y y su curva se dobla hacia +X; en el marco del
+    // hueco, +X es hacia la persona.
+    const quat = mp.holeFrame
+      .getWorldQuaternion(new THREE.Quaternion())
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -lean));
+    return { base, quat };
+  }
+
+  private bombillaLengths = new WeakMap<THREE.Object3D, number>();
+
+  /** Largo de la bombilla (de la cuchara a la boquilla), medido en su modelo. */
+  private bombillaLength(group: THREE.Object3D) {
+    const cached = this.bombillaLengths.get(group);
+    if (cached !== undefined) return cached;
+    group.updateMatrixWorld(true);
+    const toLocal = group.matrixWorld.clone().invert();
+    const box = new THREE.Box3();
+    const tmp = new THREE.Box3();
+    group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      // Las cajas invisibles para los clicks no cuentan
+      if (!mesh.isMesh || !mesh.visible || (mesh.material as THREE.Material).visible === false)
+        return;
+      mesh.geometry.computeBoundingBox();
+      const bb = mesh.geometry.boundingBox;
+      if (!bb) return;
+      tmp.copy(bb).applyMatrix4(toLocal.clone().multiply(mesh.matrixWorld));
+      box.union(tmp);
+    });
+    const length = box.isEmpty() ? 0.2 : box.max.y - Math.max(0, box.min.y);
+    this.bombillaLengths.set(group, length);
+    return length;
+  }
+
+  /** Punta de la boquilla, en coordenadas del mate (la bombilla ya está puesta). */
+  private bombillaTipInMate() {
+    const sel = this.selected();
+    const len = this.bombillaLength(sel.bombilla.group);
+    const tip = sel.bombilla.group.localToWorld(new THREE.Vector3(0, len, 0));
+    return sel.mate.group.worldToLocal(tip);
+  }
+
+  private bombillaAxis(quat: THREE.Quaternion) {
+    return new THREE.Vector3(0, 1, 0).applyQuaternion(quat);
   }
 
   /**
@@ -1463,14 +1756,41 @@ export class MateEngine {
    */
   private pourPoint(extraY = 0) {
     if (this.bombillaAnim !== 'done') return this.holePoint(extraY);
-    const mate = this.selected().mate;
-    const mp = mate.mate!;
+    const mp = this.mateParts();
     const r = radiusAt(mp.profile, this.yerbaY(mp)) * 0.9;
-    return mate.group.localToWorld(new THREE.Vector3(r * 0.3, mp.top + extraY, r * 0.4));
+    // En el hueco, al costado de la bombilla del lado por donde llega el termo
+    // (en este marco, −Z es la derecha de la persona)
+    return mp.holeFrame.localToWorld(new THREE.Vector3(r * 0.4, mp.top + extraY, -r * 0.42));
   }
 
+  /** Altura de la yerba en el centro del mate. Lleno (≈ 3/4) queda cerca de la boca. */
   private yerbaY(mp: MateParts) {
-    return mp.profile[0].y + this.yerbaFill * (mp.top - mp.profile[0].y) * 0.92;
+    const floor = mp.profile[0].y;
+    return Math.min(floor + this.yerbaFill * (mp.top - floor) * 1.2, mp.top - 0.012);
+  }
+
+  /** Escala del relieve de la yerba (alto de la montaña y hondura del pozo). */
+  private yerbaRelief(mp: MateParts) {
+    return radiusAt(mp.profile, this.yerbaY(mp)) * 0.81;
+  }
+
+  private yerbaFormed(mp: MateParts) {
+    return clamp(Math.abs(mp.yerbaPivot.rotation.z) / FULL_MOUND_SLOPE, 0, 1);
+  }
+
+  /**
+   * Fondo del pozo (lado de la persona): ahí cae y se junta el agua. Coincide
+   * con el punto más hondo de `yerbaMoundGeometry` (x ≈ 0,62 del radio).
+   */
+  private holeBottom(mp: MateParts) {
+    const yY = this.yerbaY(mp);
+    const r = radiusAt(mp.profile, yY) * 0.97;
+    const formed = this.yerbaFormed(mp);
+    return (
+      yY +
+      this.yerbaRelief(mp) * (0.05 - 0.74 * formed) +
+      0.62 * r * Math.tan(mp.yerbaPivot.rotation.z)
+    );
   }
 
   private toast(text: string, tone: 'info' | 'good' | 'warn' = 'info') {
@@ -1480,14 +1800,15 @@ export class MateEngine {
 
   // ── Frame loop ───────────────────────────────────────────────────────────
 
-  private loop = () => {
+  private loop = (time: number) => {
     if (this.disposed) return;
-    this.raf = requestAnimationFrame(this.loop);
-    const raw = this.clock.getDelta();
+    this.timer.update(time);
+    const raw = this.timer.getDelta();
     const dt = Math.min(raw, 0.05);
     this.adaptQuality(raw);
     this.update(dt);
-    this.renderer.render(this.scene, this.camera);
+    if (this.pipeline) this.pipeline.render();
+    else this.renderer.render(this.scene, this.camera);
     this.updateHotspots();
     const now = performance.now();
     if (this.dirty && now - this.lastEmit > 50) this.emit();
@@ -1498,7 +1819,7 @@ export class MateEngine {
    * pasos (nunca por debajo de 1x). Prioriza que el juego responda fluido.
    */
   private adaptQuality(raw: number) {
-    if (this.clock.elapsedTime < 3 || this.perf.ratio <= 1) return;
+    if (this.timer.getElapsed() < 3 || this.perf.ratio <= 1) return;
     this.perf.t += Math.min(raw, 0.1);
     if (++this.perf.n < 90) return;
     const avg = this.perf.t / this.perf.n;
@@ -1549,6 +1870,7 @@ export class MateEngine {
     const base = this.s.phase === 'choose' ? (this.s.focus ? focusFov : overview) : prep;
     // En vertical: al elegir se abre el ángulo; al preparar se acerca al mate
     this.fovT = portrait ? (this.s.phase === 'choose' ? Math.min(base * 1.3, 80) : 62) : base;
+    if (this.debugFov) this.fovT = this.debugFov;
     this.yaw = damp(this.yaw, this.yawT, 5, dt);
     this.pitch = damp(this.pitch, this.pitchT, 5, dt);
     this.camera.fov = damp(this.camera.fov, this.fovT, 4, dt);
@@ -1603,8 +1925,8 @@ export class MateEngine {
     }
 
     // Polvito flotando en la luz
-    const p = this.dust.geometry.attributes.position as THREE.BufferAttribute;
-    const t = this.clock.elapsedTime;
+    const p = this.dust.attr;
+    const t = this.timer.getElapsed();
     for (let i = 0; i < p.count; i++) {
       p.setY(i, p.getY(i) + Math.sin(t * 0.3 + i) * 0.00012);
       p.setX(i, p.getX(i) + Math.cos(t * 0.2 + i * 1.3) * 0.0001);
@@ -1665,12 +1987,21 @@ export class MateEngine {
         this.s.tiltDeg = Math.min(85, this.s.tiltDeg + 42 * dt);
         this.dirty = true;
         if (this.s.tiltDeg > 65 && Math.random() < 0.5) {
-          const lip = mate.group.localToWorld(new THREE.Vector3(-0.04, mp.top, 0));
-          this.yerbaFx.spawn(lip, new THREE.Vector3(-0.2, 0, 0), TABLE_Y);
+          const lip = mp.holeFrame.localToWorld(new THREE.Vector3(-0.04, mp.top, 0));
+          const out = new THREE.Vector3(-0.2, 0, 0).applyQuaternion(
+            mp.holeFrame.getWorldQuaternion(new THREE.Quaternion())
+          );
+          this.yerbaFx.spawn(lip, out, TABLE_Y);
         }
       }
       const tiltRad = THREE.MathUtils.degToRad(holding ? this.s.tiltDeg : 0);
-      mate.tQuat.copy(quatZ(tiltRad, 0.25));
+      // Se inclina hacia el lado de la montañita (lejos de la persona): la yerba
+      // se junta al fondo y del lado de quien toma queda el hueco.
+      mate.tQuat
+        .copy(quatZ(0, MATE_YAW))
+        .multiply(HOLE_FRAME)
+        .multiply(quatZ(tiltRad))
+        .multiply(HOLE_FRAME.clone().invert());
       mp.yerbaPivot.rotation.z = -tiltRad * 0.5;
     } else {
       mp.yerbaPivot.rotation.z = damp(mp.yerbaPivot.rotation.z, this.slope, 6, dt);
@@ -1679,11 +2010,23 @@ export class MateEngine {
     // ── Termo (agua)
     const pouring = (st === 'water1' || st === 'water2' || st === 'cebar') && holding;
     let streamOn = false;
+    // Dónde cae el agua: el punto de vertido, a la altura del agua del mate
+    const landing = this.pourPoint(0);
+    landing.y = mate.group.localToWorld(new THREE.Vector3(0, this.waterY(mp), 0)).y;
     if (pouring) {
-      const target = this.pourPoint(this.bombillaAnim === 'done' ? 0.2 : 0.1);
-      const q = quatZ(1.85);
+      // Con la bombilla puesta el termo llega un poco girado (desde adelante a la
+      // derecha) para que su cuerpo no choque con la boquilla.
+      const q = quatZ(1.85, this.bombillaAnim === 'done' ? -0.55 : 0);
+      // El pico queda unos centímetros "detrás" del punto de caída y bien
+      // arriba de la boca: el agua sale casi horizontal y hace la curva.
+      const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+      const back = new THREE.Vector3(axis.x, 0, axis.z).normalize().multiplyScalar(-0.03);
+      const spoutT = landing.clone().add(back);
+      spoutT.y =
+        mate.group.localToWorld(new THREE.Vector3(0, mp.top, 0)).y +
+        (this.bombillaAnim === 'done' ? 0.17 : 0.1);
       sel.termo.tQuat.copy(q);
-      sel.termo.tPos.copy(target.clone().sub(sel.termo.mouth!.clone().applyQuaternion(q)));
+      sel.termo.tPos.copy(spoutT.sub(sel.termo.mouth!.clone().applyQuaternion(q)));
       if (sel.termo.group.position.distanceTo(sel.termo.tPos) < 0.03) {
         streamOn = true;
         const rate = st === 'cebar' ? 0.26 : 0.17;
@@ -1692,8 +2035,12 @@ export class MateEngine {
         this.dirty = true;
         if (st !== 'cebar') this.wet = Math.max(this.wet, Math.min(1, this.s.meter * 1.4));
         if (st === 'cebar' && this.s.meter > 1) {
-          const lip = mate.group.localToWorld(new THREE.Vector3(0.045, mp.top, 0));
-          this.dropFx.spawn(lip, new THREE.Vector3(0.15, 0, (Math.random() - 0.5) * 0.1), TABLE_Y);
+          // Rebalsa por el lado del hueco, hacia la persona
+          const lip = mp.holeFrame.localToWorld(new THREE.Vector3(0.045, mp.top, 0));
+          const out = new THREE.Vector3(0.15, 0, (Math.random() - 0.5) * 0.1).applyQuaternion(
+            mp.holeFrame.getWorldQuaternion(new THREE.Quaternion())
+          );
+          this.dropFx.spawn(lip, out, TABLE_Y);
           if (this.stepTimer > 0) {
             this.toast('¡Se rebalsa! Soltá.', 'warn');
             this.stepTimer = -1.5;
@@ -1708,28 +2055,30 @@ export class MateEngine {
     }
     setPour('water', streamOn);
     if (streamOn) {
+      // El agua sale del pico real (el termo todavía se acomoda) y se apunta
+      // con tiro parabólico para que caiga justo en `landing`.
       const spout = sel.termo.group.localToWorld(sel.termo.mouth!.clone());
-      const end = this.holePoint(0);
-      end.y = mate.group.localToWorld(new THREE.Vector3(0, this.waterY(mp), 0)).y;
-      this.stream.position.copy(spout);
-      const wob = 1 + Math.sin(this.clock.elapsedTime * 38) * 0.14;
-      this.stream.scale.set(wob, Math.max(0.01, spout.y - end.y), wob);
-      this.stream.quaternion.identity();
-      this.stream.visible = true;
-      // Salpicaduras chiquitas donde el chorro pega en el agua
-      if (Math.random() < 0.6) {
-        this.dropFx.spawn(
-          new THREE.Vector3(spout.x, end.y + 0.002, spout.z),
-          new THREE.Vector3(
-            (Math.random() - 0.5) * 0.09,
-            0.12 + Math.random() * 0.14,
-            (Math.random() - 0.5) * 0.09
-          ),
-          end.y - 0.002
-        );
-      }
+      const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(sel.termo.group.quaternion);
+      const v0 =
+        WaterStream.aim(spout, axis, landing) ??
+        new THREE.Vector3(landing.x - spout.x, 0, landing.z - spout.z).multiplyScalar(4);
+      this.stream.pour(spout, v0, landing);
     } else {
-      this.stream.visible = false;
+      this.stream.stop();
+    }
+    this.stream.update(dt);
+    // Salpicaduras chiquitas donde el chorro pega en el agua
+    const hit = this.stream.impact;
+    if (hit && Math.random() < 0.6) {
+      this.dropFx.spawn(
+        hit.clone().setY(hit.y + 0.002),
+        new THREE.Vector3(
+          (Math.random() - 0.5) * 0.09,
+          0.1 + Math.random() * 0.12,
+          (Math.random() - 0.5) * 0.09
+        ),
+        hit.y - 0.002
+      );
     }
 
     // ── Espera de 5 segundos
@@ -1749,9 +2098,7 @@ export class MateEngine {
     if (st === 'bombilla' && this.bombillaAnim === 'lift') {
       if (sel.bombilla.group.position.distanceTo(sel.bombilla.tPos) < 0.01) {
         this.bombillaAnim = 'insert';
-        const p = this.holePoint(0);
-        p.y = mate.group.localToWorld(new THREE.Vector3(0, this.yerbaY(mp) - 0.07, 0)).y;
-        sel.bombilla.tPos.copy(p);
+        sel.bombilla.tPos.copy(this.bombillaPose().base);
       }
     } else if (st === 'bombilla' && this.bombillaAnim === 'insert') {
       if (sel.bombilla.group.position.distanceTo(sel.bombilla.tPos) < 0.004) {
@@ -1779,17 +2126,25 @@ export class MateEngine {
     }
 
     // ── Visual de yerba y agua dentro del mate
-    const yY = this.yerbaY(mp);
-    const yR = radiusAt(mp.profile, yY) * 0.9;
     mp.yerbaPivot.visible = this.yerbaFill > 0.02;
-    mp.yerbaPivot.position.y = yY;
-    mp.yerbaMesh.scale.setScalar(yR * 0.9);
-    // La montañita aparece a medida que se inclina la yerba
-    mp.yerbaMesh.morphTargetInfluences![0] = clamp(
-      Math.abs(mp.yerbaPivot.rotation.z) / FULL_MOUND_SLOPE,
-      0,
-      1
-    );
+    if (mp.yerbaPivot.visible) {
+      // La inclinación del pivote es el estado; la forma (montañita incluida,
+      // que aparece a medida que se inclina) se calcula pegada a la pared.
+      mp.yerbaMesh.rotation.z = -mp.yerbaPivot.rotation.z;
+      const shape = {
+        level: this.yerbaY(mp),
+        slope: mp.yerbaPivot.rotation.z,
+        formed: this.yerbaFormed(mp),
+        relief: this.yerbaRelief(mp),
+        radiusAt: (y: number) => radiusAt(mp.profile, y),
+        top: mp.top,
+      };
+      const key = `${shape.level.toFixed(5)}|${shape.slope.toFixed(4)}|${shape.formed.toFixed(3)}`;
+      if (mp.yerbaMesh.userData.key !== key) {
+        mp.yerbaMesh.userData.key = key;
+        shapeYerba(mp.yerbaMesh.geometry, shape);
+      }
+    }
     this.wet = damp(this.wet, Math.max(this.wet, this.wetT), 1.2, dt);
     mp.yerbaMat.color.copy(YERBA_TINT_DRY).lerp(YERBA_TINT_WET, this.wet);
     mp.yerbaMat.roughness = 1 - 0.35 * this.wet;
@@ -1802,17 +2157,22 @@ export class MateEngine {
     this.waterShown = damp(this.waterShown, water, 6, dt);
     mp.water.visible = this.waterShown > 0.01;
     if (mp.water.visible) {
+      // El agua se junta en el pozo, del lado de la persona: crece con la
+      // altura pero nunca más grande que el pozo ni más alta que la yerba
       const wy = this.waterY(mp);
-      const wr = radiusAt(mp.profile, wy);
-      mp.water.position.set(wr * 0.35, wy, 0);
-      mp.water.scale.setScalar(wr * 0.55);
+      const r = radiusAt(mp.profile, this.yerbaY(mp)) * 0.97;
+      const bottom = this.holeBottom(mp);
+      const k = clamp((wy - bottom) / Math.max(this.yerbaY(mp) - bottom, 1e-4), 0, 1);
+      const wr = r * (0.18 + 0.3 * k);
+      mp.water.position.set(Math.min(r * 0.58, radiusAt(mp.profile, wy) * 0.97 - wr), wy, 0);
+      mp.water.scale.setScalar(wr);
       // El agua de cebar está caliente: larga vapor (no mientras se toma, que
       // el mate está pegado a la cara)
       const hot = this.s.phase === 'prepare' && (st === 'cebar' || st === 'drink');
       if (hot && this.drinkT === 0 && this.waterShown > 0.15) {
         this.steam.emit(
           mp.water.getWorldPosition(new THREE.Vector3()),
-          wr * 0.4,
+          wr * 0.8,
           streamOn ? 9 : 5,
           dt
         );
@@ -1820,11 +2180,10 @@ export class MateEngine {
     }
   }
 
+  /** Nivel del agua: llena el pozo, a lo sumo hasta el nivel de la yerba. */
   private waterY(mp: MateParts) {
-    const yY = this.yerbaY(mp);
-    const r = radiusAt(mp.profile, yY) * 0.9;
-    const holeY = yY - 0.38 * r * Math.tan(Math.abs(this.slope));
-    return holeY + this.waterShown * (mp.top * 0.96 - holeY);
+    const bottom = this.holeBottom(mp);
+    return bottom + Math.min(this.waterShown, 1) * (this.yerbaY(mp) - bottom) * 0.92;
   }
 
   private updateHotspots() {

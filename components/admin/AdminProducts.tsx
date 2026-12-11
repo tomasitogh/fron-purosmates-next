@@ -25,6 +25,10 @@ import { TokenGetter } from '@/lib/apiClient';
 
 // E4: helpers de módulo (puros, sin closure deps) para el resumen de variantes
 // en la card de admin.
+// Orden de categorías en la grilla del admin (se compara por el comienzo del
+// nombre en minúsculas: "mate" cubre "Mates", "bombill" cubre "Bombillas").
+const CATEGORY_ORDER = ['mate', 'bombill', 'yerba', 'accesorio'];
+
 function formatVariantsTooltip(variants: ProductVariant[]): string {
   if (!variants || variants.length === 0) return '';
   return variants
@@ -94,6 +98,7 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
   } = useSelector((state: RootState) => state.admin);
 
   const [selectedType, setSelectedType] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -138,11 +143,55 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
 
   const filteredProducts = useMemo(() => {
     if (!products) return [];
-    if (selectedType.length === 0) {
-      return products;
-    }
-    return products.filter((product) => selectedType.includes(product.category?.description || ''));
-  }, [selectedType, products]);
+
+    const getCategoryName = (product: Product) => {
+      const fromProduct = product.category?.description?.trim();
+      const fromList = categories?.find(
+        (c) => product.category?.id != null && c.id === product.category.id
+      );
+      return (fromProduct || fromList?.description || '').trim().toLowerCase();
+    };
+
+    // FilterTabs guarda las categorías en minúsculas: comparamos igual para que
+    // "Mates" (como viene del backend) coincida con "mates".
+    const filtered = products.filter((product) => {
+      if (statusFilter === 'active' && product.active === false) return false;
+      if (statusFilter === 'inactive' && product.active !== false) return false;
+      if (selectedType.length === 0) return true;
+      const categoryName = getCategoryName(product);
+      return selectedType.some((selected) => selected.trim().toLowerCase() === categoryName);
+    });
+
+    // Orden: Mates, Bombillas, Yerbas, Accesorios (y otras categorías al final).
+    // Dentro de cada categoría, primero los activos y después los inactivos.
+    const categoryRank = (product: Product) => {
+      const name = getCategoryName(product);
+      const idx = CATEGORY_ORDER.findIndex((c) => name.startsWith(c));
+      return idx === -1 ? CATEGORY_ORDER.length : idx;
+    };
+    return [...filtered].sort((a, b) => {
+      const byCategory = categoryRank(a) - categoryRank(b);
+      if (byCategory !== 0) return byCategory;
+      const byActive = (a.active === false ? 1 : 0) - (b.active === false ? 1 : 0);
+      if (byActive !== 0) return byActive;
+      return a.name.localeCompare(b.name, 'es');
+    });
+  }, [selectedType, statusFilter, products, categories]);
+
+  // Nombres para los filtros, en el mismo orden que la grilla.
+  const filterCategoryNames = useMemo(() => {
+    const names = (categories ?? []).map(
+      (c: { description?: string; name?: string }) => c.description || c.name || ''
+    );
+    const rank = (name: string) => {
+      const idx = CATEGORY_ORDER.findIndex((c) => name.trim().toLowerCase().startsWith(c));
+      return idx === -1 ? CATEGORY_ORDER.length : idx;
+    };
+    return names
+      .map((name, i) => ({ name, i }))
+      .sort((a, b) => rank(a.name) - rank(b.name) || a.i - b.i)
+      .map((x) => x.name);
+  }, [categories]);
 
   useEffect(() => {
     if (successMessage) {
@@ -364,14 +413,33 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-start">
         <div className="w-full md:w-auto">
           <FilterTabs
-            categories={
-              categories?.map(
-                (c: { description?: string; name?: string }) => c.description || c.name || ''
-              ) || []
-            }
+            categories={filterCategoryNames}
             selectedType={selectedType}
             onFilterChange={handleFilterChange}
           />
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm font-semibold text-gray-700">Estado:</span>
+            {(
+              [
+                ['all', 'Todos'],
+                ['active', 'Activos'],
+                ['inactive', 'Inactivos'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setStatusFilter(value)}
+                className={`rounded-lg border px-4 py-1.5 text-sm shadow-sm transition-all duration-200 ${
+                  statusFilter === value
+                    ? 'border-[#254642] bg-[#254642] font-semibold text-white'
+                    : 'border-gray-100 bg-white text-gray-700 hover:border-[#254642]/30 hover:bg-gray-50'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         <button
           onClick={openCreateModal}
@@ -476,8 +544,8 @@ export default function AdminProducts({ getToken }: AdminProductsProps) {
           <Package className="mx-auto mb-3 h-10 w-10 text-gray-300" />
           <p className="font-medium text-gray-500">No hay productos</p>
           <p className="mt-1 text-sm text-gray-400">
-            {selectedType.length > 0
-              ? 'No se encontraron productos en esta categoría'
+            {selectedType.length > 0 || statusFilter !== 'all'
+              ? 'No se encontraron productos con estos filtros'
               : 'Creá tu primer producto con el botón de arriba'}
           </p>
         </div>

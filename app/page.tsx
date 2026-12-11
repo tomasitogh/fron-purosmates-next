@@ -16,7 +16,7 @@ const baseUrl = getBaseUrl();
 export const metadata = {
   title: 'Puros Mates - Comprar Mates Artesanales Online | Envíos a Todo el País',
   description:
-    'Tienda online de mates artesanales argentinos. Mates de calabaza, madera, alpaca y más. Bombillas y accesorios. Envíos a todo el país. Envío gratis en Canning.',
+    'Tienda online de mates artesanales argentinos. Mates de calabaza, madera, alpaca y más. Bombillas, yerbas y accesorios. Envíos a todo el país. Envío gratis en Canning.',
   keywords: [
     'comprar mates',
     'mates artesanales',
@@ -24,6 +24,8 @@ export const metadata = {
     'tienda de mates',
     'mates online',
     'bombillas',
+    'yerbas',
+    'yerba mate',
     'accesorios para mate',
     'mate de calabaza',
     'mate de madera',
@@ -166,13 +168,13 @@ export default async function HomePage() {
           Mates artesanales argentinos
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl">
-          Mates Artesanales y Accesorios para acompañarte cada día
+          Mates Artesanales, Yerbas y Accesorios para acompañarte cada día
         </h1>
         <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-gray-600 md:text-lg">
           En <strong>Puros Mates</strong> trabajamos para alcanzarte los mejores mates al mejor
           precio. Tenemos gran variedad y una calidad que habla por si sola. También vas a encontrar
-          bombillas, bombillones y accesorios para completar tu set matero, con grabado láser
-          personalizado y envíos a todo el país por Correo Argentino.
+          bombillas, bombillones, yerbas y accesorios para completar tu set matero, con grabado
+          láser personalizado y envíos a todo el país por Correo Argentino.
         </p>
         <div className="mt-8">
           <Link

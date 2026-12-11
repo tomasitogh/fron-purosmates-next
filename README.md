@@ -169,11 +169,14 @@ vercel --prod
 
 ## 🤝 Contribuir
 
-1. Fork el proyecto
-2. Crea una rama (`git checkout -b feature/AmazingFeature`)
-3. Commit cambios (`git commit -m 'Add AmazingFeature'`)
-4. Push (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+`main` es producción (Vercel despliega cada merge). Se llega a `main` **solo con un pull
+request y el CI en verde**; quien abre el PR lo puede mergear sin esperar aprobación.
+
+Resumen: rama nueva desde `main` → `pnpm run check` y `pnpm run build` → PR contra `main`
+con la plantilla → CI en verde → _Squash and merge_.
+
+Detalle (checks del CI, linter, base de datos, configuración de GitHub):
+[docs/FLUJO_DE_TRABAJO.md](docs/FLUJO_DE_TRABAJO.md).
 
 ## 📄 Licencia
 

@@ -60,6 +60,7 @@ export type ColorOption = { id: string; label: string; swatch: string };
 
 const NEGRO: ColorOption = { id: 'negro', label: 'Negro', swatch: '#1f1d1c' };
 const CHOCOLATE: ColorOption = { id: 'chocolate', label: 'Chocolate', swatch: '#4a2a19' };
+const MARRON: ColorOption = { id: 'marron', label: 'Marrón', swatch: '#7a3c1d' };
 const BLANCO: ColorOption = { id: 'blanco', label: 'Blanco', swatch: '#f4f1ea' };
 
 export type Option = {
@@ -80,7 +81,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Don Omar',
     description: 'Estacionamiento natural y bajo contenido de polvo.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'donomar' },
   },
   {
@@ -88,7 +89,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Taragüi sin palo',
     description: 'Despalada, de sabor intenso y rendidor.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'taragui' },
   },
   {
@@ -96,7 +97,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'La Merced Barbacuá',
     description: 'Ahumada y robusta, de cosecha limitada.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'lamerced' },
   },
   {
@@ -104,7 +105,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Playadito',
     description: 'Con palo y suave: la preferida para empezar la ronda.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'playadito' },
   },
   {
@@ -112,7 +113,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Baldo',
     description: 'Molienda fina estilo brasilero, verde y fresca.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'baldo' },
   },
 
@@ -121,7 +122,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Cósmico',
     description: 'Selección especial con palo, suave y con 12 meses de estacionamiento.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'cosmico' },
   },
   {
@@ -129,7 +130,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'CBSé Hierbas Serranas',
     description: 'Con peperina, menta y poleo. Libre de acidez.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'cbse' },
   },
   {
@@ -137,7 +138,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Piporé Hierbas Serranas',
     description: 'Compuesta con poleo, peperina, menta y cedrón.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'pipore' },
   },
   {
@@ -145,7 +146,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Rosamonte',
     description: 'Con palo, de sabor fuerte y bien misionero.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'rosamonte' },
   },
   {
@@ -153,7 +154,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Kalena',
     description: 'Despalada, envasada en origen con estacionamiento natural.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'kalena' },
   },
 
@@ -162,7 +163,7 @@ export const OPTIONS: Option[] = [
     category: 'yerba',
     name: 'Sol y Lluvia Barbacuá',
     description: 'Con palo, ahumada y con estacionamiento natural.',
-    shopHref: '/shop',
+    shopHref: '/shop?category=yerbas',
     shape: { kind: 'yerba', brand: 'solylluvia' },
   },
 
@@ -266,9 +267,10 @@ export const OPTIONS: Option[] = [
     id: 'mate-camionero',
     category: 'mate',
     name: 'Camionero',
-    description: 'El clásico de cuero con patitas y virola lisa bien ancha.',
+    description:
+      'El clásico de calabaza forrada en cuero, con 4 patas y virola de acero inoxidable lisa.',
     shopHref: '/shop?category=mate',
-    colors: [NEGRO, CHOCOLATE],
+    colors: [MARRON, NEGRO],
     shape: { kind: 'mate', style: 'camioneroClasico' },
   },
 
@@ -276,9 +278,10 @@ export const OPTIONS: Option[] = [
     id: 'mate-imperial',
     category: 'mate',
     name: 'Imperial',
-    description: 'Calabaza forrada en cuero con patas cosidas y virola de alpaca cincelada.',
+    description:
+      'Calabaza forrada en cuero, panzona, con 4 patas cosidas, guarda de alpaca grabada y virola de acero.',
     shopHref: '/shop?category=mate',
-    colors: [NEGRO, CHOCOLATE],
+    colors: [CHOCOLATE, NEGRO],
     shape: { kind: 'mate', style: 'imperial' },
   },
 

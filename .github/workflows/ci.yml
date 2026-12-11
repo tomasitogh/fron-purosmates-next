@@ -1,41 +1,110 @@
 name: CI
 
+# Los nombres de los jobs ("name:") son los checks obligatorios de la regla de
+# la rama main (.github/rulesets/main.json). Si cambiás un nombre, actualizá la regla.
+
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  lint-and-format:
-    name: Lint and Format Check
+  repo:
+    name: Higiene del repo
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - run: scripts/ci/check-repo.sh
+
+  quality:
+    name: Lint, formato y tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: ESLint (0 warnings; lo viejo está congelado en eslint-suppressions.json)
+        run: pnpm run lint
+      - name: Prettier
+        run: pnpm run format:check
+      - name: TypeScript
+        run: pnpm run typecheck
+      - name: Prisma (schema válido y formateado)
+        env:
+          # Solo valida el archivo: no se conecta a ninguna base.
+          DATABASE_URL: mysql://ci:ci@localhost:3306/ci
+        run: |
+          pnpm exec prisma validate
+          pnpm exec prisma format --check
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    name: Build de producción
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Sin backend ni variables: el build tiene que funcionar igual (las páginas
+      # manejan el error y se regeneran en Vercel con ISR). Si esto falla, en Vercel
+      # también puede fallar cuando el backend esté caído.
+      - run: pnpm run build
+
+  dependencies:
+    name: Dependencias (seguridad)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4
         with:
-          version: 9
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+          version: 10
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run lint
-        run: pnpm run lint
-
-      - name: Check formatting
-        run: pnpm run format:check
-
-      - name: Run typecheck
-        run: pnpm run typecheck
+          node-version: '22'
+      - if: github.event_name == 'pull_request'
+        name: El PR no agrega vulnerabilidades altas o críticas
+        run: node scripts/ci/audit-diff.mjs "${{ github.event.pull_request.base.sha }}"
+      - name: Ninguna vulnerabilidad crítica en dependencias de producción
+        run: pnpm audit --prod --audit-level=critical

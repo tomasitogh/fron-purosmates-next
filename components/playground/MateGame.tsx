@@ -160,6 +160,10 @@ export default function MateGame({ challenge = null }: { challenge?: number | nu
               if (isNew) writeStored(BEST_KEY, String(e.score));
               setRecord({ best: isNew ? e.score : best, isNew: isNew && best != null });
             },
+            onError: (err) => {
+              console.error('No se pudo iniciar WebGPU/WebGL', err);
+              setError(true);
+            },
           });
           if (readStored(MUTED_KEY) === '1') {
             setSoundMuted(true);
@@ -495,9 +499,9 @@ export default function MateGame({ challenge = null }: { challenge?: number | nu
               {POUR_TARGET[step] && (
                 <Gauge
                   value={Math.min(snap.meter, 1)}
-                  band={POUR_TARGET[step]!}
+                  band={POUR_TARGET[step]}
                   label={`${Math.round(snap.meter * 100)}%`}
-                  over={snap.meter > POUR_TARGET[step]![1]}
+                  over={snap.meter > POUR_TARGET[step][1]}
                 />
               )}
               {step === 'wait' && (

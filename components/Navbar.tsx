@@ -301,7 +301,7 @@ export default function Navbar() {
                   type="search"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Buscar mates, bombillas..."
+                  placeholder="Buscar mates, bombillas, yerbas..."
                   autoFocus
                   className="w-full bg-transparent px-3 py-2 text-base text-white placeholder-white/60 outline-none [&::-webkit-search-cancel-button]:appearance-none"
                 />
@@ -422,6 +422,13 @@ export default function Navbar() {
                   className="flex items-center rounded-lg px-3 py-2 text-sm text-[#F5F5DC] transition hover:bg-white/10 hover:text-white"
                 >
                   <span>Bombillas</span>
+                </Link>
+                <Link
+                  href="/shop?category=yerbas"
+                  onClick={closeMenu}
+                  className="flex items-center rounded-lg px-3 py-2 text-sm text-[#F5F5DC] transition hover:bg-white/10 hover:text-white"
+                >
+                  <span>Yerbas</span>
                 </Link>
                 <Link
                   href="/shop?category=accesorios"

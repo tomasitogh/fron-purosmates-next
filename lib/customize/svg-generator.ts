@@ -15,10 +15,16 @@ import {
   TEXT_RADIUS,
   VIROLA_LINE_ARC_PATH,
   ringClipPathData,
-  ringTextPathData,
   shapePoints,
+  svgTextCirclePathData,
+  svgVirolaTextRotation,
 } from '@/components/customize/constants';
-import type { CustomizeDesign, DesignElement, ShapeElement } from '@/components/customize/types';
+import type {
+  CustomizeDesign,
+  DesignElement,
+  ShapeElement,
+  TextElement,
+} from '@/components/customize/types';
 
 /** Escapa caracteres especiales para meter texto plano dentro de XML */
 function escapeXml(value: string): string {
@@ -49,12 +55,23 @@ function shapeToSvg(el: ShapeElement): string {
     return `<path d="${HEART_PATH}" transform="${transform}" fill="${ENGRAVE_COLOR}"/>`;
   }
 
-  const points = shapePoints(el.shape as any);
+  const points = shapePoints(el.shape);
   const pairs: string[] = [];
   for (let i = 0; i < points.length; i += 2) {
     pairs.push(`${points[i]},${points[i + 1]}`);
   }
   return `<polygon points="${pairs.join(' ')}" transform="${transform}" fill="${ENGRAVE_COLOR}"/>`;
+}
+
+function virolaTextToSvg(el: TextElement): string {
+  const circleId = el.flipped ? 'virola-text-circle-inv' : 'virola-text-circle';
+  const rotation = svgVirolaTextRotation((el.angle ?? 0) + el.rotation, el.flipped);
+  return (
+    `<g transform="rotate(${rotation})">` +
+    `<text font-family="'${escapeXml(el.fontFamily)}', sans-serif" font-size="${el.fontSize}" fill="${ENGRAVE_COLOR}" dominant-baseline="central" text-anchor="middle">` +
+    `<textPath href="#${circleId}" xlink:href="#${circleId}" startOffset="50%">${escapeXml(el.text)}</textPath>` +
+    `</text></g>`
+  );
 }
 
 function elementToSvg(el: DesignElement, isLeather = false): string {
@@ -75,12 +92,8 @@ function elementToSvg(el: DesignElement, isLeather = false): string {
       // text-anchor="middle" y startOffset="50%" centran el texto en el tope sin recortar
       // los primeros caracteres (evita el límite de distancia 0 en SVG textPath).
       // dominant-baseline="central" lo centra verticalmente sobre el radio medio.
-      return (
-        `<g transform="rotate(${(el.angle ?? 0) + el.rotation})">` +
-        `<text font-family="'${escapeXml(el.fontFamily)}', sans-serif" font-size="${el.fontSize}" fill="${ENGRAVE_COLOR}" dominant-baseline="central" text-anchor="middle">` +
-        `<textPath href="#virola-text-circle" xlink:href="#virola-text-circle" startOffset="50%">${escapeXml(el.text)}</textPath>` +
-        `</text></g>`
-      );
+      // Texto invertido: usa la circunferencia anti-horaria (glifos hacia el centro).
+      return virolaTextToSvg(el);
     case 'shape':
       return shapeToSvg(el);
     case 'path':
@@ -307,7 +320,8 @@ export async function generateSvgFromDesign(design: CustomizeDesign): Promise<st
      viewBox="${-half} ${-half} ${DESIGN_SIZE} ${DESIGN_SIZE}"
      width="${DESIGN_SIZE}" height="${DESIGN_SIZE}">
   <defs>
-${fontsCss}    <path id="virola-text-circle" d="M 0 ${TEXT_RADIUS} A ${TEXT_RADIUS} ${TEXT_RADIUS} 0 1 1 0 ${-TEXT_RADIUS} A ${TEXT_RADIUS} ${TEXT_RADIUS} 0 1 1 0 ${TEXT_RADIUS}" fill="none"/>
+${fontsCss}    <path id="virola-text-circle" d="${svgTextCirclePathData(TEXT_RADIUS)}" fill="none"/>
+    <path id="virola-text-circle-inv" d="${svgTextCirclePathData(TEXT_RADIUS, true)}" fill="none"/>
     <clipPath id="virola-clip">
       <path d="${ringClipPathData()}"/>
     </clipPath>
