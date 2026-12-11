@@ -1602,8 +1602,15 @@ export class MateEngine {
   private bombillaPose() {
     const mp = this.mateParts();
     const lean = 0.5;
-    // Punto de apoyo: el borde interno de la boca, del lado de la persona
-    const rimR = radiusAt(mp.profile, mp.top) * 0.86;
+    // Punto de apoyo: el borde interno de la boca, del lado de la persona. Si el
+    // mate se angosta abajo de la boca (cuello, campana), se corre hacia el
+    // centro para que la bombilla pase por adentro a cualquier altura.
+    let rimR = radiusAt(mp.profile, mp.top) * 0.86;
+    const y0 = this.yerbaY(mp);
+    for (let i = 0; i <= 24; i++) {
+      const y = y0 + ((mp.top - y0) * i) / 24;
+      rimR = Math.min(rimR, radiusAt(mp.profile, y) * 0.8 + (mp.top - y) * Math.tan(lean));
+    }
     const rest = new THREE.Vector3(rimR, mp.top, 0);
     // El pie queda bien enterrado en la yerba, pero siempre asoma por encima
     // del borde un buen tramo (la boquilla y, en las curvas, toda la curva)
