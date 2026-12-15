@@ -33,6 +33,16 @@ import {
   Sparkles,
 } from 'lucide-react';
 import ProductModal, { Product } from '@/components/ProductModal';
+import ShippingSelector from '@/components/checkout/ShippingSelector';
+import {
+  shippingLineLabel,
+  shippingOrderFields,
+  totalWithShipping,
+  validateShipping,
+  type ShippingAgency,
+  type ShippingForm,
+  type ShippingOption,
+} from '@/lib/shipping';
 import { generateSvgFromDesign } from '@/lib/customize/svg-generator';
 import {
   ATTACHED_SVG_NAME_KEY,
@@ -73,6 +83,19 @@ export default function Carrito() {
     floorApartment: '',
     extraIndications: '',
   });
+  const [shippingForm, setShippingForm] = useState<ShippingForm>({
+    provinceCode: '',
+    postalCode: '',
+    city: '',
+    streetName: '',
+    streetNumber: '',
+    floorApartment: '',
+  });
+  const [shippingOption, setShippingOption] = useState<ShippingOption | null>(null);
+  const [shippingAgency, setShippingAgency] = useState<ShippingAgency | null>(null);
+  const isShipping = guestData.shippingPreference === 'correo';
+  const selectedShipping = isShipping ? shippingOption : null;
+  const grandTotal = totalWithShipping(totalPrice, selectedShipping);
   const [mounted, setMounted] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
@@ -91,6 +114,12 @@ export default function Carrito() {
           );
           const data = response.data;
           if (data) {
+            setShippingForm((prev) => ({
+              ...prev,
+              city: prev.city || data.locality || '',
+              streetName: prev.streetName || data.address || '',
+              floorApartment: prev.floorApartment || data.floorApartment || '',
+            }));
             setGuestData((prev) => ({
               ...prev,
               phone: data.phoneNumber || prev.phone,
@@ -224,11 +253,10 @@ export default function Carrito() {
       toast.error('El email es obligatorio para continuar.');
       return;
     }
-    if (guestData.shippingPreference === 'correo') {
-      if (!guestData.locality || !guestData.address || !guestData.floorApartment) {
-        toast.error(
-          'Para envío por Correo Argentino, la localidad, dirección exacta y piso/departamento son obligatorios.'
-        );
+    if (isShipping) {
+      const shippingError = validateShipping(shippingForm, shippingOption, shippingAgency);
+      if (shippingError) {
+        toast.error(shippingError);
         return;
       }
     }
@@ -305,6 +333,9 @@ export default function Carrito() {
           floorApartment: guestData.floorApartment,
           extraIndications: combinedIndications,
           receiptUrl: uploadedReceiptUrl,
+          ...(isShipping && shippingOption
+            ? shippingOrderFields(shippingForm, shippingOption, shippingAgency)
+            : {}),
           ...(!isAuthenticated
             ? {
                 guestEmail: guestData.email,
@@ -326,7 +357,11 @@ export default function Carrito() {
         } else {
           // Cash
           const phoneNumber = '5491130548207';
-          const message = `Hola, realicé el pedido #${order.id} (Efectivo).${
+          const courierNote =
+            selectedShipping?.method === 'LOCAL_COURIER'
+              ? ` Elegí envío en moto/auto a ${shippingForm.streetName} ${shippingForm.streetNumber}, ${shippingForm.city}.`
+              : '';
+          const message = `Hola, realicé el pedido #${order.id} (Efectivo).${courierNote}${
             mateNotes ? ` Aclaración: ${mateNotes}` : ''
           }`;
           const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
@@ -530,6 +565,12 @@ export default function Carrito() {
                 <span>Subtotal ({totalQty} productos)</span>
                 <span>${subtotal.toLocaleString('es-AR')}</span>
               </div>
+              {isShipping && (
+                <div className="flex justify-between text-gray-600">
+                  <span>Envío</span>
+                  <span>{shippingLineLabel(selectedShipping)}</span>
+                </div>
+              )}
 
               {/* [DESHABILITADO] Descuento combo — hasta reactivar
                             {hasComboDiscount && (
@@ -554,7 +595,7 @@ export default function Carrito() {
             <div className="mb-4 border-t pt-4">
               <div className="flex justify-between text-lg font-bold text-gray-800">
                 <span>Total</span>
-                <span>${totalPrice.toLocaleString('es-AR')}</span>
+                <span>${grandTotal.toLocaleString('es-AR')}</span>
               </div>
             </div>
 
@@ -765,8 +806,10 @@ export default function Carrito() {
                   className="mt-1 h-4 w-4 text-[#D4AF37] focus:ring-[#D4AF37]"
                 />
                 <div>
-                  <span className="font-medium text-gray-800">Correo Argentino</span>
-                  <p className="mt-1 text-sm text-gray-500">Envíos a todo el país.</p>
+                  <span className="font-medium text-gray-800">Envío a domicilio o sucursal</span>
+                  <p className="mt-1 text-sm text-gray-500">
+                    A todo el país. Calculamos el costo con tu código postal.
+                  </p>
                 </div>
               </label>
 
@@ -853,49 +896,20 @@ export default function Carrito() {
                 <p className="mt-1 text-xs text-gray-500">Para coordinar el envío y pago.</p>
               </div>
 
-              {guestData.shippingPreference === 'correo' && (
+              {isShipping && (
                 <>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Localidad (Obligatorio)
-                    </label>
-                    <input
-                      type="text"
-                      value={guestData.locality}
-                      onChange={(e) => setGuestData({ ...guestData, locality: e.target.value })}
-                      className="w-full rounded-lg border px-3 py-2 focus:border-[#D4AF37] focus:ring-[#D4AF37]"
-                      placeholder="Ej: Córdoba Capital"
-                      required
-                    />
+                    <h4 className="mt-2 mb-1 font-semibold text-gray-800">Envío</h4>
                   </div>
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Dirección exacta (Obligatorio)
-                    </label>
-                    <input
-                      type="text"
-                      value={guestData.address}
-                      onChange={(e) => setGuestData({ ...guestData, address: e.target.value })}
-                      className="w-full rounded-lg border px-3 py-2 focus:border-[#D4AF37] focus:ring-[#D4AF37]"
-                      placeholder="Ej: San Martín 123"
-                      required
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Piso y departamento (Obligatorio)
-                    </label>
-                    <input
-                      type="text"
-                      value={guestData.floorApartment}
-                      onChange={(e) =>
-                        setGuestData({ ...guestData, floorApartment: e.target.value })
-                      }
-                      className="w-full rounded-lg border px-3 py-2 focus:border-[#D4AF37] focus:ring-[#D4AF37]"
-                      placeholder="Ej: PB A"
-                      required
-                    />
-                  </div>
+                  <ShippingSelector
+                    items={items.map((i) => ({ variantId: i.variantId, qty: i.qty }))}
+                    form={shippingForm}
+                    onFormChange={setShippingForm}
+                    selected={shippingOption}
+                    onSelect={setShippingOption}
+                    agency={shippingAgency}
+                    onAgencyChange={setShippingAgency}
+                  />
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-sm font-medium text-gray-700">
                       Indicaciones extras
@@ -1081,8 +1095,16 @@ export default function Carrito() {
                                 </div>
                             )}
                             */}
-              <div className="text-3xl font-bold text-gray-800">
-                ${totalPrice.toLocaleString('es-AR')}
+              <div className="text-right">
+                {isShipping && (
+                  <p className="text-sm text-gray-500">
+                    Productos ${totalPrice.toLocaleString('es-AR')} + envío{' '}
+                    {shippingLineLabel(selectedShipping)}
+                  </p>
+                )}
+                <div className="text-3xl font-bold text-gray-800">
+                  ${grandTotal.toLocaleString('es-AR')}
+                </div>
               </div>
             </div>
 

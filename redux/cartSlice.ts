@@ -104,6 +104,16 @@ export const createOrder = createAsyncThunk(
         floorApartment?: string;
         extraIndications?: string;
         receiptUrl?: string;
+        // Envío cotizado (ver lib/shipping.ts → shippingOrderFields)
+        shippingMethod?: string;
+        shippingQuoteToken?: string;
+        provinceCode?: string;
+        postalCode?: string;
+        city?: string;
+        streetName?: string;
+        streetNumber?: string;
+        agencyCode?: string;
+        agencyName?: string;
       };
       paymentMethod?: string;
       receiptUrl?: string;

@@ -27,7 +27,7 @@ import {
 } from '@/lib/manualOrderItems';
 import type { Product, ProductVariant } from '@/redux/productSlice';
 
-interface ExtendedOrder extends Order {
+interface ExtendedOrder extends Order, Omit<OrderShippingInfo, 'id'> {
   shippingPreference?: string;
   locality?: string;
   address?: string;
@@ -51,6 +51,7 @@ import toast from 'react-hot-toast';
 import { AppDispatch, RootState } from '@/redux/store';
 import { TokenGetter } from '@/lib/apiClient';
 import { ReceiptDetailCard, ReceiptTableActions } from './ReceiptButtons';
+import OrderShippingCard, { type OrderShippingInfo } from './OrderShippingCard';
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   PENDING: { label: 'Pendiente', color: 'bg-yellow-100 text-yellow-800' },
@@ -690,12 +691,22 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                   <p className="mt-1 w-max rounded bg-blue-100 px-2 py-0.5 font-medium text-blue-800">
                     {viewingOrderItems.shippingPreference === 'correo'
                       ? 'Correo Argentino'
-                      : viewingOrderItems.shippingPreference === 'vendedor'
-                        ? 'Coordinar con vendedor'
-                        : 'No especificado'}
+                      : viewingOrderItems.shippingPreference === 'local'
+                        ? 'Moto / auto'
+                        : viewingOrderItems.shippingPreference === 'vendedor'
+                          ? 'Coordinar con vendedor'
+                          : 'No especificado'}
                   </p>
                 </div>
-                {viewingOrderItems.shippingPreference === 'correo' && (
+                <OrderShippingCard
+                  order={viewingOrderItems}
+                  getToken={getToken}
+                  onUpdated={(updated) => {
+                    setViewingOrderItems((prev) => (prev ? { ...prev, ...updated } : prev));
+                  }}
+                />
+                {(viewingOrderItems.shippingPreference === 'correo' ||
+                  viewingOrderItems.shippingPreference === 'local') && (
                   <>
                     <div>
                       <p className="text-xs tracking-wide text-gray-500 uppercase">Localidad</p>
