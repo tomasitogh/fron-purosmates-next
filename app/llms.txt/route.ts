@@ -12,11 +12,15 @@ export function GET() {
 
 > Puros Mates es una tienda online argentina de mates artesanales (calabaza, madera de algarrobo, acero inoxidable), bombillas, yerbas y accesorios, con grabado personalizado en la virola y regalos empresariales. Está en Canning, Buenos Aires, y envía a todo el país; el envío es gratis en Canning.
 
+Puros Mates lo llevan adelante Luciana y Tomás, que atienden cada pedido de forma personal por WhatsApp.
+
 ## Qué es y qué no es
-- Es una tienda de e-commerce de productos de mate. Se puede comprar online y pagar con MercadoPago.
+- Es una tienda de e-commerce de productos de mate: se arma el pedido en la web y se paga por transferencia bancaria o en efectivo. Después del pedido, Puros Mates contacta al cliente por WhatsApp para coordinar envío y pago.
+- Envíos a todo el país por Correo Argentino (2 a 5 días hábiles). Envío gratis en Canning.
 - Personalización: grabados en virolas de mates, y en materas, bombillas y yerberos de los modelos que lo permiten. Hay un diseñador online de virola.
 - Regalos empresariales: mates con el logo de la empresa, bajo cotización.
-- No es un marketplace ni vende yerba como producto principal.
+- Vende yerbas además de mates, bombillas y accesorios.
+- No es un marketplace: todos los productos los vende y atiende Puros Mates.
 
 ## Páginas principales
 - [Inicio](${base}/): presentación y productos destacados
