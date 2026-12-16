@@ -53,23 +53,23 @@ import { AppDispatch, RootState } from '@/redux/store';
 import { TokenGetter } from '@/lib/apiClient';
 import { ReceiptDetailCard, ReceiptTableActions } from './ReceiptButtons';
 import EngravingDesignsCard from './EngravingDesignsCard';
-
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pendiente', color: 'bg-yellow-100 text-yellow-800' },
-  CONFIRMED: { label: 'Confirmado', color: 'bg-blue-100 text-blue-800' },
-  SHIPPED: { label: 'Enviado', color: 'bg-indigo-100 text-indigo-800' },
-  DELIVERED: { label: 'Entregado', color: 'bg-green-100 text-green-800' },
-  CANCELLED: { label: 'Cancelado', color: 'bg-red-100 text-red-800' },
-};
-
-const PAYMENT_STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Sin pagar', color: 'bg-gray-100 text-gray-800' },
-  PAID_MP: { label: 'Pagado (MP)', color: 'bg-green-100 text-green-800' },
-  REJECTED_MP: { label: 'Rechazado (MP)', color: 'bg-red-100 text-red-800' },
-  PAID_CASH: { label: 'Pagado (Efectivo)', color: 'bg-blue-100 text-blue-800' },
-};
-
-const ORDER_STATUSES = ['ALL', 'PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+import EditOrderItemsModal from './EditOrderItemsModal';
+import {
+  CenteredModal,
+  LIGHT_CLASSES,
+  OrdersFilterMenu,
+  QuickStatusModal,
+  StatusChip,
+} from './OrderTrafficLight';
+import {
+  matchesFilters,
+  NO_FILTERS,
+  orderLight,
+  paymentInfo,
+  paymentKey,
+  shippingInfo,
+  type OrderFilters,
+} from '@/lib/orderTrafficLight';
 
 const ORDERS_PAGE_SIZE = 10;
 
@@ -85,15 +85,21 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
     successMessage,
     error: adminError,
   } = useSelector((state: RootState) => state.admin);
-  const [filterStatus, setFilterStatus] = useState('ALL');
+  // Filtro combinable: Pago + Entrega (vacío = todos).
+  const [filters, setFilters] = useState<OrderFilters>(NO_FILTERS);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1); // 1-indexed en UI, 0-indexed en backend
 
+  // Lápiz: editar los productos del pedido.
   const [editingOrder, setEditingOrder] = useState<ExtendedOrder | null>(null);
-  const [editFormData, setEditFormData] = useState({
-    status: '',
-    paymentStatus: '',
-    total: '',
-  });
+  // Botones de color: cambiar el pago o la entrega con un toque.
+  const [quickEdit, setQuickEdit] = useState<{
+    order: ExtendedOrder;
+    field: 'paymentStatus' | 'status';
+  } | null>(null);
+  const [savingQuick, setSavingQuick] = useState(false);
+  // Brillitos: ver los diseños de grabado del pedido.
+  const [designsOrder, setDesignsOrder] = useState<ExtendedOrder | null>(null);
 
   const [viewingOrderItems, setViewingOrderItems] = useState<ExtendedOrder | null>(null);
 
@@ -254,8 +260,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
   // Filtrar y ordenar de más recientes a más viejos (por createdAt desc, desempate por id desc)
   const sortedAndFilteredOrders = useMemo(() => {
     const list = (orders as ExtendedOrder[]) || [];
-    const filtered =
-      filterStatus === 'ALL' ? list : list.filter((order) => order.status === filterStatus);
+    const filtered = list.filter((order) => matchesFilters(order, filters));
 
     return [...filtered].sort((a, b) => {
       const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -265,7 +270,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
       if (validTimeB !== validTimeA) return validTimeB - validTimeA;
       return (b.id || 0) - (a.id || 0);
     });
-  }, [orders, filterStatus]);
+  }, [orders, filters]);
 
   const totalElements = sortedAndFilteredOrders.length;
   const totalPages = Math.max(1, Math.ceil(totalElements / ORDERS_PAGE_SIZE));
@@ -277,42 +282,50 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
     safePage * ORDERS_PAGE_SIZE
   );
 
-  const handleFilterChange = (status: string) => {
-    setFilterStatus(status);
+  const handleFiltersChange = (next: OrderFilters) => {
+    setFilters(next);
     setCurrentPage(1);
   };
 
+  const countFor = (f: OrderFilters) =>
+    ((orders as ExtendedOrder[]) || []).filter((order) => matchesFilters(order, f)).length;
+
+  const customerNameOf = (order: ExtendedOrder) =>
+    order.guestFirstname || order.guestLastname
+      ? `${order.guestFirstname || ''} ${order.guestLastname || ''}`.trim()
+      : order.user?.name || 'Invitado';
+
   const handleEditClick = (order: ExtendedOrder) => {
     setEditingOrder(order);
-    setEditFormData({
-      status: order.status || '',
-      paymentStatus: order.paymentStatus || 'PENDING',
-      total: order.total?.toString() || '',
-    });
+    if (!products || products.length === 0) {
+      void dispatch(fetchAllProductsAdmin(getToken));
+    }
   };
 
-  const closeEditModal = () => {
-    setEditingOrder(null);
-  };
-
-  const handleUpdateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingOrder) return;
-
+  const handleQuickPick = async (value: string) => {
+    if (!quickEdit) return;
+    const { order, field } = quickEdit;
+    const current = field === 'paymentStatus' ? paymentKey(order) : order.status;
+    if (value === current) {
+      setQuickEdit(null);
+      return;
+    }
+    setSavingQuick(true);
     try {
       await dispatch(
         updateOrder({
-          orderId: editingOrder.id,
-          status: editFormData.status,
-          paymentStatus: editFormData.paymentStatus,
-          total: parseFloat(editFormData.total),
+          orderId: order.id,
+          status: field === 'status' ? value : order.status,
+          paymentStatus: field === 'paymentStatus' ? value : order.paymentStatus,
+          total: order.total,
           getToken,
         })
       ).unwrap();
-      closeEditModal();
-      dispatch(fetchAllOrders(getToken));
-    } catch (error: unknown) {
-      console.error('Update failed:', error);
+      setQuickEdit(null);
+    } catch {
+      // El toast con el error lo muestra el efecto de adminError.
+    } finally {
+      setSavingQuick(false);
     }
   };
 
@@ -330,7 +343,13 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
     }
   };
 
-  if (loading && paginatedOrders.length === 0 && !editingOrder && !viewingOrderItems) {
+  if (
+    loading &&
+    paginatedOrders.length === 0 &&
+    !editingOrder &&
+    !viewingOrderItems &&
+    !quickEdit
+  ) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="flex flex-col items-center gap-3">
@@ -344,23 +363,15 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
   return (
     <div className="space-y-6">
       {/* Barra superior: Filtro y Botón Nuevo Pedido */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <label className="text-sm font-medium whitespace-nowrap text-gray-600">
-            Filtrar por estado:
-          </label>
-          <select
-            value={filterStatus}
-            onChange={(e) => handleFilterChange(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[#254642] focus:ring-2 focus:ring-[#254642] focus:outline-none md:w-auto"
-          >
-            {ORDER_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status === 'ALL' ? 'Todos' : STATUS_LABELS[status]?.label || status}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <OrdersFilterMenu
+          filters={filters}
+          open={filterOpen}
+          count={totalElements}
+          countFor={countFor}
+          onToggleOpen={setFilterOpen}
+          onChange={handleFiltersChange}
+        />
 
         <button
           onClick={() => {
@@ -411,7 +422,10 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
             <tbody className="divide-y divide-gray-200 bg-white">
               {paginatedOrders.length > 0 ? (
                 paginatedOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-gray-50">
+                  <tr
+                    key={order.id}
+                    className={`border-l-4 hover:bg-gray-50 ${LIGHT_CLASSES[orderLight(order)].bar}`}
+                  >
                     <td className="px-6 py-4 text-sm font-medium whitespace-nowrap text-gray-900">
                       #{order.id}
                     </td>
@@ -468,19 +482,22 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                       ${order.total?.toLocaleString('es-AR')}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${STATUS_LABELS[order.status]?.color || 'bg-gray-100 text-gray-800'}`}
-                      >
-                        {STATUS_LABELS[order.status]?.label || order.status || 'Desconocido'}
-                      </span>
+                      <StatusChip
+                        compact
+                        title="Entrega"
+                        label={shippingInfo(order).label}
+                        light={shippingInfo(order).light}
+                        onClick={() => setQuickEdit({ order, field: 'status' })}
+                      />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full px-2 text-xs leading-5 font-semibold ${PAYMENT_STATUS_LABELS[order.paymentStatus || 'PENDING']?.color || 'bg-gray-100 text-gray-800'}`}
-                      >
-                        {PAYMENT_STATUS_LABELS[order.paymentStatus || 'PENDING']?.label ||
-                          'Sin pagar'}
-                      </span>
+                      <StatusChip
+                        compact
+                        title="Pago"
+                        label={paymentInfo(order).label}
+                        light={paymentInfo(order).light}
+                        onClick={() => setQuickEdit({ order, field: 'paymentStatus' })}
+                      />
                     </td>
                     <td className="px-6 py-4 text-right text-sm font-medium whitespace-nowrap">
                       <div className="flex justify-end gap-2">
@@ -493,7 +510,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                         </button>
                         {!!order.engravingDesigns?.length && (
                           <button
-                            onClick={() => setViewingOrderItems(order)}
+                            onClick={() => setDesignsOrder(order)}
                             className="rounded-full p-2 text-[#B8860B] transition hover:bg-amber-50"
                             title={`Ver grabados (${order.engravingDesigns.length})`}
                           >
@@ -526,7 +543,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                   <td colSpan={8} className="px-6 py-16 text-center">
                     <ShoppingBag className="mx-auto mb-3 h-10 w-10 text-gray-300" />
                     <p className="font-medium text-gray-500">No se encontraron pedidos</p>
-                    {filterStatus !== 'ALL' && (
+                    {(filters.payment.length > 0 || filters.shipping.length > 0) && (
                       <p className="mt-1 text-sm text-gray-400">Probá con otro filtro</p>
                     )}
                   </td>
@@ -543,27 +560,30 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
           paginatedOrders.map((order) => (
             <div
               key={order.id}
-              className="space-y-3 rounded-xl border border-gray-100 bg-white p-4"
+              className={`space-y-2.5 rounded-xl border border-l-8 border-gray-100 bg-white p-3 pl-4 shadow-xs ${LIGHT_CLASSES[orderLight(order)].bar}`}
             >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="text-sm font-bold text-gray-900">Pedido #{order.id}</span>
-                  <p className="mt-0.5 text-xs font-medium text-gray-600">
-                    {order.guestFirstname || order.guestLastname
-                      ? `${order.guestFirstname || ''} ${order.guestLastname || ''}`.trim()
-                      : order.user?.name || 'Invitado'}
-                  </p>
-                  <p className="mt-0.5 text-xs font-semibold text-green-700">
-                    ${order.total?.toLocaleString('es-AR')}
-                  </p>
-                </div>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_LABELS[order.status]?.color || 'bg-gray-100 text-gray-800'}`}
-                >
-                  {STATUS_LABELS[order.status]?.label || order.status || 'Desconocido'}
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[15px] font-bold text-gray-900">Pedido #{order.id}</span>
+                <span className="text-[15px] font-bold text-green-700">
+                  ${order.total?.toLocaleString('es-AR')}
                 </span>
               </div>
-              <div className="flex justify-end gap-1 border-t border-gray-100 pt-2">
+              <p className="-mt-1.5 text-[13px] text-gray-600">{customerNameOf(order)}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <StatusChip
+                  title="Pago"
+                  label={paymentInfo(order).label}
+                  light={paymentInfo(order).light}
+                  onClick={() => setQuickEdit({ order, field: 'paymentStatus' })}
+                />
+                <StatusChip
+                  title="Entrega"
+                  label={shippingInfo(order).label}
+                  light={shippingInfo(order).light}
+                  onClick={() => setQuickEdit({ order, field: 'status' })}
+                />
+              </div>
+              <div className="flex justify-end gap-1 border-t border-gray-100 pt-1.5">
                 <button
                   onClick={() => setViewingOrderItems(order)}
                   className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
@@ -573,7 +593,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                 </button>
                 {!!order.engravingDesigns?.length && (
                   <button
-                    onClick={() => setViewingOrderItems(order)}
+                    onClick={() => setDesignsOrder(order)}
                     className="rounded-lg p-2 text-[#B8860B] transition hover:bg-amber-50"
                     title={`Ver grabados (${order.engravingDesigns.length})`}
                   >
@@ -850,75 +870,46 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
         </div>
       )}
 
-      {/* Edit Modal */}
+      {/* Lápiz: editar los productos del pedido */}
       {editingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg">
-            <h3 className="mb-4 text-lg font-bold">Editar Pedido #{editingOrder.id}</h3>
-            <form onSubmit={handleUpdateSubmit}>
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Estado</label>
-                  <select
-                    value={editFormData.status}
-                    onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-[#254642] focus:outline-none"
-                  >
-                    {Object.keys(STATUS_LABELS).map((status) => (
-                      <option key={status} value={status}>
-                        {STATUS_LABELS[status].label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Estado de Pago
-                  </label>
-                  <select
-                    value={editFormData.paymentStatus}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, paymentStatus: e.target.value })
-                    }
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-[#254642] focus:outline-none"
-                  >
-                    {Object.keys(PAYMENT_STATUS_LABELS).map((status) => (
-                      <option key={status} value={status}>
-                        {PAYMENT_STATUS_LABELS[status].label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">Total ($)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={editFormData.total}
-                    onChange={(e) => setEditFormData({ ...editFormData, total: e.target.value })}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-[#254642] focus:outline-none"
-                  />
-                </div>
-              </div>
-              <div className="mt-6 flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={closeEditModal}
-                  className="rounded-lg bg-gray-100 px-4 py-2 text-gray-700 transition hover:bg-gray-200"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-[#254642] px-4 py-2 text-white transition hover:bg-[#254642]/90"
-                >
-                  Guardar Cambios
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <EditOrderItemsModal
+          order={editingOrder}
+          customerName={customerNameOf(editingOrder)}
+          products={products || []}
+          getToken={getToken}
+          onClose={() => setEditingOrder(null)}
+        />
       )}
+
+      {/* Botones de color: cambiar pago o entrega */}
+      {quickEdit && (
+        <QuickStatusModal
+          orderId={quickEdit.order.id}
+          field={quickEdit.field}
+          current={
+            quickEdit.field === 'paymentStatus'
+              ? paymentKey(quickEdit.order)
+              : quickEdit.order.status
+          }
+          saving={savingQuick}
+          onPick={(value) => void handleQuickPick(value)}
+          onClose={() => setQuickEdit(null)}
+        />
+      )}
+
+      {/* Brillitos: diseños de grabado */}
+      {designsOrder && (
+        <CenteredModal
+          title={`Grabados del pedido #${designsOrder.id}`}
+          onClose={() => setDesignsOrder(null)}
+        >
+          <EngravingDesignsCard
+            orderId={designsOrder.id}
+            designs={designsOrder.engravingDesigns ?? []}
+          />
+        </CenteredModal>
+      )}
+
       {/* Modal: CREAR PEDIDO MANUAL */}
       {isCreateModalOpen && (
         <div
