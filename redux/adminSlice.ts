@@ -1,3 +1,4 @@
+import type { EngravingDesign } from '@/lib/engravings';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { revalidateStorefront } from '@/lib/actions/revalidate.actions';
@@ -72,6 +73,8 @@ export interface Order {
   guestEmail?: string;
   guestPhone?: string;
   receiptUrl?: string;
+  /** Diseños de grabado que subió el cliente, uno por mate personalizado. */
+  engravingDesigns?: EngravingDesign[];
 }
 
 export interface ProductData {
