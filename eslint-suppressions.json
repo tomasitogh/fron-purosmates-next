@@ -194,7 +194,7 @@
   },
   "components/admin/AdminOrders.tsx": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 7
+      "count": 6
     },
     "no-alert": {
       "count": 1

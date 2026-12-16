@@ -1,4 +1,5 @@
 import type { EngravingDesign } from '@/lib/engravings';
+import type { EditItemPayload } from '@/lib/editOrderItems';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { revalidateStorefront } from '@/lib/actions/revalidate.actions';
@@ -247,6 +248,41 @@ export const updateOrder = createAsyncThunk(
       )
     );
     return data;
+  }
+);
+
+// Thunk para editar los productos de un pedido (admin → lápiz).
+// `total` null = el backend usa la suma de los productos; número = precio puesto a mano.
+export const updateOrderItems = createAsyncThunk(
+  'admin/updateOrderItems',
+  async ({
+    orderId,
+    items,
+    total,
+    getToken,
+  }: {
+    orderId: number;
+    items: EditItemPayload[];
+    total: number | null;
+    getToken: TokenGetter;
+  }) => {
+    try {
+      const { data } = await withAuthRetry(getToken, (token) =>
+        axios.put<Order>(
+          `${ORDERS_API_URL}/${orderId}/items`,
+          { items, total },
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        )
+      );
+      return data;
+    } catch (e) {
+      throwReadableError(e);
+    }
   }
 );
 
@@ -566,6 +602,21 @@ const adminSlice = createSlice({
       .addCase(updateOrder.rejected, (state, action) => {
         state.loading = false;
         state.error = action.error.message || 'Error al actualizar pedido';
+      })
+      // Update Order Items (lápiz)
+      .addCase(updateOrderItems.pending, (state) => {
+        state.error = null;
+        state.successMessage = null;
+      })
+      .addCase(updateOrderItems.fulfilled, (state, action) => {
+        state.successMessage = 'Productos del pedido actualizados';
+        const index = state.orders.findIndex((o) => o.id === action.payload.id);
+        if (index !== -1) {
+          state.orders[index] = action.payload;
+        }
+      })
+      .addCase(updateOrderItems.rejected, (state, action) => {
+        state.error = action.error.message || 'Error al editar los productos del pedido';
       })
       // Delete Order
       .addCase(deleteOrder.pending, (state) => {
