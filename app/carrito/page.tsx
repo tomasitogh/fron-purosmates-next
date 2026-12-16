@@ -13,7 +13,15 @@ import {
   createOrder,
   // createPreference, // [DESHABILITADO] MP — no se usa hasta reactivar
   toggleCustomization,
+  setCustomizedQty,
+  type CartItem,
 } from '@/redux/cartSlice';
+import {
+  designSlots,
+  variantCustomizedQty,
+  variantTotalQty,
+  type DesignSlot,
+} from '@/lib/cartCustomization';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useState, useEffect, useCallback } from 'react';
@@ -58,9 +66,8 @@ export default function Carrito() {
   const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
   const [comprobantePreview, setComprobantePreview] = useState<string | null>(null);
   const [mateNotes, setMateNotes] = useState('');
-  const [svgContent, setSvgContent] = useState<string | null>(null);
-  const [svgPreviewImg, setSvgPreviewImg] = useState<string | null>(null);
-  const [svgFileName, setSvgFileName] = useState<string | null>(null);
+  // Un diseño por cada mate con grabado, por clave de DesignSlot.
+  const [designs, setDesigns] = useState<Record<string, EngravingDesign>>({});
 
   const [guestData, setGuestData] = useState({
     firstname: '',
@@ -111,59 +118,47 @@ export default function Carrito() {
     }
   }, [isAuthenticated, getToken]);
 
-  const loadDesignFromStorage = useCallback((): boolean => {
-    try {
-      // 1. Prioridad: SVG adjuntado directamente desde el botón "Adjuntar personalizado en el pedido"
-      const attachedSvg = localStorage.getItem(ATTACHED_SVG_STORAGE_KEY);
-      const attachedName = localStorage.getItem(ATTACHED_SVG_NAME_KEY);
-      if (attachedSvg && attachedSvg.includes('<svg')) {
-        setSvgContent(attachedSvg);
-        setSvgPreviewImg(null);
-        setSvgFileName(attachedName || 'Diseño de grabado personalizado');
-        return true;
-      }
+  const slots = designSlots(items);
+  const firstSlotKey = slots[0]?.key;
+  const firstSlotFilled = firstSlotKey ? !!designs[firstSlotKey] : true;
 
-      // 2. Fallback: diseño guardado en virola, cuero o mate criollo
-      const virolaRaw = localStorage.getItem(DESIGN_STORAGE_KEY);
-      const leatherRaw = localStorage.getItem(LEATHER_STORAGE_KEY);
-      const criolloRaw = localStorage.getItem(CRIOLLO_STORAGE_KEY);
-      const raw = virolaRaw || leatherRaw || criolloRaw;
-      if (raw) {
-        const design = JSON.parse(raw);
-        if (design.elements && design.elements.length > 0) {
-          generateSvgFromDesign(design)
-            .then((svg) => {
-              setSvgContent(svg);
-              setSvgPreviewImg(null);
-              setSvgFileName(
-                design.surface === 'leather'
-                  ? 'Grabado en Cuero (Personalizador)'
-                  : design.surface === 'criollo'
-                    ? 'Grabado en Calabaza del Criollo (Personalizador)'
-                    : 'Grabado en Virola (Personalizador)'
-              );
-            })
-            .catch(() => {});
-          return true;
-        }
+  const setSlotDesign = useCallback((key: string, design: EngravingDesign | null) => {
+    setDesigns((prev) => {
+      const old = prev[key];
+      if (old?.previewImg && old.previewImg !== design?.previewImg) {
+        URL.revokeObjectURL(old.previewImg);
       }
-    } catch {
-      // Storage o parse error silencioso
-    }
-    return false;
+      const next = { ...prev };
+      if (design) next[key] = design;
+      else delete next[key];
+      return next;
+    });
   }, []);
 
+  // Carga en un mate el último diseño guardado por el personalizador.
+  const loadSavedDesignInto = useCallback(
+    async (key: string): Promise<boolean> => {
+      const design = await readSavedDesign();
+      if (!design) return false;
+      setSlotDesign(key, design);
+      return true;
+    },
+    [setSlotDesign]
+  );
+
+  // Al primer mate con grabado se le carga solo el diseño guardado (como antes).
+  // Los demás se cargan a mano, para no repetir el mismo diseño sin querer.
   useEffect(() => {
-    if (!svgContent && items.some((item) => item.hasCustomization)) {
-      loadDesignFromStorage();
+    if (firstSlotKey && !firstSlotFilled) {
+      void loadSavedDesignInto(firstSlotKey);
     }
-  }, [items, svgContent, loadDesignFromStorage]);
+  }, [firstSlotKey, firstSlotFilled, loadSavedDesignInto]);
 
   // Sincronizar automáticamente si el usuario diseñó en otra pestaña/ventana o volvió al carrito
   useEffect(() => {
     const handleSync = () => {
-      if (!svgContent && items.some((item) => item.hasCustomization)) {
-        loadDesignFromStorage();
+      if (firstSlotKey && !firstSlotFilled) {
+        void loadSavedDesignInto(firstSlotKey);
       }
     };
     window.addEventListener('storage', handleSync);
@@ -172,7 +167,7 @@ export default function Carrito() {
       window.removeEventListener('storage', handleSync);
       window.removeEventListener('focus', handleSync);
     };
-  }, [svgContent, items, loadDesignFromStorage]);
+  }, [firstSlotKey, firstSlotFilled, loadSavedDesignInto]);
 
   const handleConfirmCart = () => {
     setShowCheckout(true);
@@ -182,8 +177,9 @@ export default function Carrito() {
     }, 100);
   };
 
-  const handleUploadSvgFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadSvgFile = async (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
       toast.error('El archivo supera los 10 MB. Por favor subí uno más liviano.');
@@ -193,17 +189,17 @@ export default function Carrito() {
       if (file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml') {
         const text = await file.text();
         if (text.includes('<svg')) {
-          setSvgContent(text);
-          setSvgPreviewImg(null);
-          setSvgFileName(file.name);
+          setSlotDesign(key, { content: text, previewImg: null, fileName: file.name });
           toast.success('Diseño SVG cargado correctamente');
         } else {
           toast.error('El archivo no parece ser un SVG válido');
         }
       } else if (file.type.startsWith('image/')) {
-        setSvgPreviewImg(URL.createObjectURL(file));
-        setSvgContent('IMAGE_SCREENSHOT');
-        setSvgFileName(file.name);
+        setSlotDesign(key, {
+          content: 'IMAGE_SCREENSHOT',
+          previewImg: URL.createObjectURL(file),
+          fileName: file.name,
+        });
         toast.success('Diseño cargado correctamente');
       } else {
         toast.error('Por favor, subí un archivo en formato .svg');
@@ -211,6 +207,29 @@ export default function Carrito() {
     } catch (err) {
       console.error('Error al leer archivo de grabado', err);
       toast.error('No se pudo leer el archivo');
+    }
+  };
+
+  const handleLoadSaved = async (slot: DesignSlot) => {
+    const design = await readSavedDesign();
+    if (!design) {
+      toast(
+        'No encontramos un diseño guardado aún. Podés diseñarlo haciendo clic en el botón de arriba.',
+        { icon: '✨' }
+      );
+      return;
+    }
+    const repeated = slots.find(
+      (other) => other.key !== slot.key && designs[other.key]?.content === design.content
+    );
+    setSlotDesign(slot.key, design);
+    if (repeated) {
+      toast(
+        `Es el mismo diseño que cargaste para el mate ${repeated.position}. Si este mate lleva otro, diseñalo en el personalizador y volvé a cargarlo.`,
+        { icon: '⚠️', duration: 7000 }
+      );
+    } else {
+      toast.success('¡Diseño del personalizador cargado con éxito!');
     }
   };
 
@@ -240,9 +259,17 @@ export default function Carrito() {
     }
 
     // Validación de grabado si hay productos personalizados
-    const hasCustomizationItem = items.some((item) => item.hasCustomization);
-    if (hasCustomizationItem && !svgContent) {
-      toast.error('Por favor, subí el diseño de tu grabado para continuar.');
+    const missingDesign = slots.find((slot) => !designs[slot.key]);
+    if (missingDesign) {
+      toast.error(
+        slots.length === 1
+          ? 'Por favor, subí el diseño de tu grabado para continuar.'
+          : `Falta el diseño del mate ${missingDesign.position} (${slotLabel(items, missingDesign)}).`
+      );
+      document.getElementById(`design-slot-${missingDesign.key}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
       return;
     }
 
@@ -282,8 +309,15 @@ export default function Carrito() {
       if (guestData.extraIndications.trim()) {
         indicationsList.push(`Envío: ${guestData.extraIndications.trim()}`);
       }
-      if (hasCustomizationItem && svgFileName) {
-        indicationsList.push(`Grabado: ${svgFileName}`);
+      if (slots.length === 1) {
+        const only = designs[slots[0].key];
+        if (only) indicationsList.push(`Grabado: ${only.fileName}`);
+      } else if (slots.length > 1) {
+        // La columna del pedido es corta: nombres recortados.
+        const names = slots.map(
+          (slot) => `${slot.position}) ${shorten(designs[slot.key]?.fileName ?? '-', 30)}`
+        );
+        indicationsList.push(`Grabados (${slots.length}): ${names.join(', ')}`);
       }
       if (paymentMethod === 'transfer' && comprobanteFile) {
         indicationsList.push(
@@ -469,24 +503,24 @@ export default function Carrito() {
                     </div>
 
                     {item.isCustomizable && (
-                      <label className="flex cursor-pointer items-center gap-1.5 select-none">
-                        <input
-                          type="checkbox"
-                          checked={item.hasCustomization || false}
-                          onChange={() =>
-                            dispatch(
-                              toggleCustomization({
-                                variantId: item.variantId,
-                                hasCustomization: !item.hasCustomization,
-                              })
-                            )
-                          }
-                          className="h-4 w-4 cursor-pointer rounded text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="text-xs text-gray-600">
-                          Personalizado (+${item.customizationCost?.toLocaleString('es-AR')})
-                        </span>
-                      </label>
+                      <CustomizationControl
+                        item={item}
+                        items={items}
+                        isFirstLineOfVariant={
+                          items.findIndex((i) => i.variantId === item.variantId) === index
+                        }
+                        onToggle={() =>
+                          dispatch(
+                            toggleCustomization({
+                              variantId: item.variantId,
+                              hasCustomization: !item.hasCustomization,
+                            })
+                          )
+                        }
+                        onSetCustomizedQty={(customizedQty) =>
+                          dispatch(setCustomizedQty({ variantId: item.variantId, customizedQty }))
+                        }
+                      />
                     )}
 
                     <button
@@ -944,101 +978,28 @@ export default function Carrito() {
                   <ExternalLink className="h-4 w-4 text-gray-500" />
                 </a>
 
-                {/* Área de subida de archivo */}
-                {!svgContent ? (
-                  <div className="space-y-3">
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/50 p-6 text-center transition hover:border-[#D4AF37] hover:bg-amber-50/20">
-                      <Upload className="mb-2 h-8 w-8 text-gray-400" />
-                      <span className="text-sm font-semibold text-gray-800">
-                        Subir archivo de grabado
-                      </span>
-                      <span className="mt-1 text-xs text-gray-500">
-                        Hacé clic acá para seleccionar tu archivo (.svg, imagen o captura)
-                      </span>
-                      <input
-                        type="file"
-                        accept=".svg,image/svg+xml,image/*"
-                        className="hidden"
-                        onChange={handleUploadSvgFile}
-                      />
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const loaded = loadDesignFromStorage();
-                        if (loaded) {
-                          toast.success('¡Diseño del personalizador cargado con éxito!');
-                        } else {
-                          toast(
-                            'No encontramos un diseño guardado aún. Podés diseñarlo haciendo clic en el botón de arriba.',
-                            { icon: '✨' }
-                          );
-                        }
-                      }}
-                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 active:scale-[0.99]"
-                    >
-                      <Sparkles className="h-4 w-4 text-[#D4AF37]" />
-                      <span>Cargar mi diseño guardado del personalizador</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50/40 p-3">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="h-5 w-5 text-green-600" />
-                        <div>
-                          <p className="text-sm font-bold text-gray-800">
-                            {svgFileName || 'Diseño de grabado cargado'}
-                          </p>
-                          <p className="text-xs text-green-700">Diseño listo para grabado láser</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <a
-                          href="/customize"
-                          className="rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
-                        >
-                          Editar diseño
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (svgPreviewImg) URL.revokeObjectURL(svgPreviewImg);
-                            setSvgContent(null);
-                            setSvgPreviewImg(null);
-                            setSvgFileName(null);
-                          }}
-                          className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100"
-                        >
-                          Cambiar archivo
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Visor interactivo del diseño sobre fondo neutral */}
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-stone-100 p-6">
-                      <p className="mb-3 text-xs font-semibold tracking-wider text-gray-600 uppercase">
-                        Vista previa de la virola con tu grabado:
-                      </p>
-                      <div className="flex h-56 w-56 items-center justify-center overflow-hidden rounded-full border-4 border-stone-300 bg-white shadow-inner [&>svg]:h-full [&>svg]:w-full">
-                        {svgPreviewImg ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={svgPreviewImg}
-                            alt="Grabado"
-                            className="h-full w-full object-contain p-2"
-                          />
-                        ) : (
-                          <div
-                            className="flex h-full w-full items-center justify-center [&>svg]:h-full [&>svg]:w-full"
-                            dangerouslySetInnerHTML={{ __html: svgContent }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                {slots.length > 1 && (
+                  <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+                    Llevás {slots.length} mates con grabado: cargá un diseño para cada uno. Si
+                    querés el mismo diseño en todos, podés subir el mismo archivo.
+                  </p>
                 )}
+
+                {slots.map((slot) => (
+                  <DesignSlotCard
+                    key={slot.key}
+                    slot={slot}
+                    title={
+                      slots.length > 1
+                        ? `Mate ${slot.position}: ${slotLabel(items, slot)}`
+                        : undefined
+                    }
+                    design={designs[slot.key]}
+                    onUpload={(e) => void handleUploadSvgFile(slot.key, e)}
+                    onLoadSaved={() => void handleLoadSaved(slot)}
+                    onClear={() => setSlotDesign(slot.key, null)}
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -1098,6 +1059,242 @@ export default function Carrito() {
 
       {selectedProduct && (
         <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      )}
+    </div>
+  );
+}
+
+interface EngravingDesign {
+  /** SVG del diseño, o 'IMAGE_SCREENSHOT' si subió una imagen. */
+  content: string;
+  /** URL local para ver la imagen subida (solo si no es SVG). */
+  previewImg: string | null;
+  fileName: string;
+}
+
+/** Último diseño guardado por el personalizador (adjuntado o en curso). */
+async function readSavedDesign(): Promise<EngravingDesign | null> {
+  try {
+    // 1. Prioridad: SVG adjuntado desde el botón "Adjuntar personalizado en el pedido"
+    const attachedSvg = localStorage.getItem(ATTACHED_SVG_STORAGE_KEY);
+    const attachedName = localStorage.getItem(ATTACHED_SVG_NAME_KEY);
+    if (attachedSvg && attachedSvg.includes('<svg')) {
+      return {
+        content: attachedSvg,
+        previewImg: null,
+        fileName: attachedName || 'Diseño de grabado personalizado',
+      };
+    }
+
+    // 2. Fallback: diseño guardado en virola, cuero o mate criollo
+    const raw =
+      localStorage.getItem(DESIGN_STORAGE_KEY) ||
+      localStorage.getItem(LEATHER_STORAGE_KEY) ||
+      localStorage.getItem(CRIOLLO_STORAGE_KEY);
+    if (!raw) return null;
+    const design = JSON.parse(raw) as Parameters<typeof generateSvgFromDesign>[0];
+    if (!design.elements?.length) return null;
+    const svg = await generateSvgFromDesign(design);
+    return {
+      content: svg,
+      previewImg: null,
+      fileName:
+        design.surface === 'leather'
+          ? 'Grabado en Cuero (Personalizador)'
+          : design.surface === 'criollo'
+            ? 'Grabado en Calabaza del Criollo (Personalizador)'
+            : 'Grabado en Virola (Personalizador)',
+    };
+  } catch {
+    // Storage, parse o generación con error: sin diseño guardado
+    return null;
+  }
+}
+
+function shorten(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** "Mate Imperial Deluxe · Negro (1 de 2)" */
+function slotLabel(items: CartItem[], slot: DesignSlot): string {
+  const item = items.find((i) => i.variantId === slot.variantId && i.hasCustomization);
+  const variant = item?.variantName || item?.variantSku;
+  const name = `${item?.name ?? 'Mate'}${variant ? ` · ${variant}` : ''}`;
+  return slot.unitsOfVariant > 1 ? `${name} (${slot.unit} de ${slot.unitsOfVariant})` : name;
+}
+
+/**
+ * Grabado de una línea del carrito. Con una sola unidad del producto es un
+ * checkbox; con varias, el cliente elige cuántas van personalizadas.
+ */
+function CustomizationControl({
+  item,
+  items,
+  isFirstLineOfVariant,
+  onToggle,
+  onSetCustomizedQty,
+}: {
+  item: CartItem;
+  items: CartItem[];
+  isFirstLineOfVariant: boolean;
+  onToggle: () => void;
+  onSetCustomizedQty: (customizedQty: number) => void;
+}) {
+  const cost = `+$${item.customizationCost?.toLocaleString('es-AR') ?? 0}`;
+  const total = variantTotalQty(items, item.variantId);
+
+  if (total <= 1) {
+    return (
+      <label className="flex cursor-pointer items-center gap-1.5 select-none">
+        <input
+          type="checkbox"
+          checked={item.hasCustomization || false}
+          onChange={onToggle}
+          className="h-4 w-4 cursor-pointer rounded text-blue-600 focus:ring-blue-500"
+        />
+        <span className="text-xs text-gray-600">Personalizado ({cost})</span>
+      </label>
+    );
+  }
+
+  // El selector va una sola vez por producto; la otra línea solo dice qué es.
+  if (!isFirstLineOfVariant) {
+    return (
+      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+        {item.hasCustomization ? 'Con grabado' : 'Sin grabado'}
+      </span>
+    );
+  }
+
+  const customized = variantCustomizedQty(items, item.variantId);
+  const splitInTwoLines = customized > 0 && customized < total;
+  return (
+    <label className="flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
+      {splitInTwoLines && (
+        <span className="rounded bg-gray-100 px-2 py-0.5">
+          {item.hasCustomization ? 'Con grabado' : 'Sin grabado'}
+        </span>
+      )}
+      <span>Personalizados ({cost} c/u):</span>
+      <select
+        value={customized}
+        onChange={(e) => onSetCustomizedQty(Number(e.target.value))}
+        className="rounded border border-gray-300 bg-white px-1.5 py-1 text-xs font-medium text-gray-800 focus:border-[#D4AF37] focus:ring-[#D4AF37]"
+        aria-label={`Cuántos de los ${total} van personalizados`}
+      >
+        {Array.from({ length: total + 1 }, (_, n) => (
+          <option key={n} value={n}>
+            {n === 0 ? 'Ninguno' : n === total ? `Los ${total}` : `${n} de ${total}`}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Carga y vista previa del diseño de un mate con grabado. */
+function DesignSlotCard({
+  slot,
+  title,
+  design,
+  onUpload,
+  onLoadSaved,
+  onClear,
+}: {
+  slot: DesignSlot;
+  title?: string;
+  design: EngravingDesign | undefined;
+  onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onLoadSaved: () => void;
+  onClear: () => void;
+}) {
+  return (
+    <div id={`design-slot-${slot.key}`} className="space-y-3">
+      {title && (
+        <p className="border-t pt-4 text-sm font-bold text-gray-800">
+          {title}
+          {!design && (
+            <span className="ml-2 text-xs font-medium text-red-600">Falta el diseño</span>
+          )}
+        </p>
+      )}
+
+      {!design ? (
+        <div className="space-y-3">
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/50 p-6 text-center transition hover:border-[#D4AF37] hover:bg-amber-50/20">
+            <Upload className="mb-2 h-8 w-8 text-gray-400" />
+            <span className="text-sm font-semibold text-gray-800">Subir archivo de grabado</span>
+            <span className="mt-1 text-xs text-gray-500">
+              Hacé clic acá para seleccionar tu archivo (.svg, imagen o captura)
+            </span>
+            <input
+              type="file"
+              accept=".svg,image/svg+xml,image/*"
+              className="hidden"
+              onChange={onUpload}
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={onLoadSaved}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 active:scale-[0.99]"
+          >
+            <Sparkles className="h-4 w-4 text-[#D4AF37]" />
+            <span>Cargar mi diseño guardado del personalizador</span>
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50/40 p-3">
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-5 w-5 text-green-600" />
+              <div>
+                <p className="text-sm font-bold text-gray-800">
+                  {design.fileName || 'Diseño de grabado cargado'}
+                </p>
+                <p className="text-xs text-green-700">Diseño listo para grabado láser</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href="/customize"
+                className="rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+              >
+                Editar diseño
+              </a>
+              <button
+                type="button"
+                onClick={onClear}
+                className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100"
+              >
+                Cambiar archivo
+              </button>
+            </div>
+          </div>
+
+          {/* Visor del diseño sobre fondo neutral */}
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-stone-100 p-6">
+            <p className="mb-3 text-xs font-semibold tracking-wider text-gray-600 uppercase">
+              Vista previa de la virola con tu grabado:
+            </p>
+            <div className="flex h-56 w-56 items-center justify-center overflow-hidden rounded-full border-4 border-stone-300 bg-white shadow-inner [&>svg]:h-full [&>svg]:w-full">
+              {design.previewImg ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={design.previewImg}
+                  alt="Grabado"
+                  className="h-full w-full object-contain p-2"
+                />
+              ) : (
+                <div
+                  className="flex h-full w-full items-center justify-center [&>svg]:h-full [&>svg]:w-full"
+                  dangerouslySetInnerHTML={{ __html: design.content }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
