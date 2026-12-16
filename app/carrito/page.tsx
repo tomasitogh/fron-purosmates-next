@@ -22,6 +22,10 @@ import {
   variantTotalQty,
   type DesignSlot,
 } from '@/lib/cartCustomization';
+import {
+  engravingUploadFile,
+  type EngravingDesign as SavedEngravingDesign,
+} from '@/lib/engravings';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useState, useEffect, useCallback } from 'react';
@@ -189,7 +193,7 @@ export default function Carrito() {
       if (file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml') {
         const text = await file.text();
         if (text.includes('<svg')) {
-          setSlotDesign(key, { content: text, previewImg: null, fileName: file.name });
+          setSlotDesign(key, { content: text, previewImg: null, fileName: file.name, file });
           toast.success('Diseño SVG cargado correctamente');
         } else {
           toast.error('El archivo no parece ser un SVG válido');
@@ -198,6 +202,7 @@ export default function Carrito() {
         setSlotDesign(key, {
           content: 'IMAGE_SCREENSHOT',
           previewImg: URL.createObjectURL(file),
+          file,
           fileName: file.name,
         });
         toast.success('Diseño cargado correctamente');
@@ -301,6 +306,43 @@ export default function Carrito() {
         }
       }
 
+      // Subir cada diseño de grabado para que el admin lo vea en el pedido.
+      // Si alguno falla, el pedido se registra igual (no perder la venta) y se
+      // le pide al cliente que lo mande por WhatsApp.
+      const engravingDesigns: EngravingDesignPayload[] = [];
+      if (slots.length > 0) {
+        const toastId = toast.loading(
+          slots.length === 1
+            ? 'Subiendo tu diseño de grabado...'
+            : 'Subiendo tus diseños de grabado...'
+        );
+        const failed: number[] = [];
+        for (const slot of slots) {
+          const design = designs[slot.key];
+          const file = design ? engravingUploadFile(design) : null;
+          const url = file ? await uploadEngraving(file) : null;
+          if (design && url) {
+            engravingDesigns.push({
+              position: slot.position,
+              variantId: slot.variantId,
+              label: slotLabel(items, slot),
+              fileName: design.fileName,
+              url,
+            });
+          } else {
+            failed.push(slot.position);
+          }
+        }
+        if (failed.length === 0) {
+          toast.success(slots.length === 1 ? 'Diseño subido' : 'Diseños subidos', { id: toastId });
+        } else {
+          toast.error(
+            `No pudimos subir ${failed.length === 1 ? 'el diseño del mate' : 'los diseños de los mates'} ${failed.join(', ')}. Tu pedido se registra igual: mandanos ${failed.length === 1 ? 'ese diseño' : 'esos diseños'} por WhatsApp.`,
+            { id: toastId, duration: 10000 }
+          );
+        }
+      }
+
       // Unificamos las notas del mate, indicaciones de envío y referencias de archivos
       const indicationsList: string[] = [];
       if (mateNotes.trim()) {
@@ -347,6 +389,7 @@ export default function Carrito() {
         },
         paymentMethod,
         receiptUrl: uploadedReceiptUrl,
+        engravingDesigns,
       };
 
       const resultAction = await dispatch(createOrder(orderData));
@@ -1064,12 +1107,33 @@ export default function Carrito() {
   );
 }
 
+type EngravingDesignPayload = Omit<SavedEngravingDesign, 'position'> & { position: number };
+
+/** Sube un diseño (con un reintento). Devuelve la URL o null si no se pudo. */
+async function uploadEngraving(file: File): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await axios.post<{ url?: string }>(`${API_URL}/orders/upload-engraving`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data.url) return res.data.url;
+    } catch (err) {
+      console.error('Error al subir diseño de grabado', err);
+    }
+  }
+  return null;
+}
+
 interface EngravingDesign {
   /** SVG del diseño, o 'IMAGE_SCREENSHOT' si subió una imagen. */
   content: string;
   /** URL local para ver la imagen subida (solo si no es SVG). */
   previewImg: string | null;
   fileName: string;
+  /** Archivo elegido por el cliente; null si viene del personalizador. */
+  file: File | null;
 }
 
 /** Último diseño guardado por el personalizador (adjuntado o en curso). */
@@ -1082,6 +1146,7 @@ async function readSavedDesign(): Promise<EngravingDesign | null> {
       return {
         content: attachedSvg,
         previewImg: null,
+        file: null,
         fileName: attachedName || 'Diseño de grabado personalizado',
       };
     }
@@ -1098,6 +1163,7 @@ async function readSavedDesign(): Promise<EngravingDesign | null> {
     return {
       content: svg,
       previewImg: null,
+      file: null,
       fileName:
         design.surface === 'leather'
           ? 'Grabado en Cuero (Personalizador)'

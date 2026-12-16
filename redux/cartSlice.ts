@@ -3,6 +3,7 @@ import axios from 'axios';
 // import { CategoryId } from '@/lib/constants'; // [DESHABILITADO] Solo se usaba para detectar combo Mate+Bombilla
 import { TokenGetter, withAuthRetry } from '@/lib/apiClient';
 import { applyCustomizedQty } from '@/lib/cartCustomization';
+import type { EngravingDesign } from '@/lib/engravings';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 
 // Types
@@ -91,6 +92,7 @@ export const createOrder = createAsyncThunk(
       guestData,
       paymentMethod,
       receiptUrl,
+      engravingDesigns,
     }: {
       items: CartItem[];
       getToken?: TokenGetter;
@@ -108,6 +110,7 @@ export const createOrder = createAsyncThunk(
       };
       paymentMethod?: string;
       receiptUrl?: string;
+      engravingDesigns?: EngravingDesign[];
     },
     { rejectWithValue }
   ) => {
@@ -125,6 +128,7 @@ export const createOrder = createAsyncThunk(
         ...guestData,
         paymentMethod,
         ...(receiptUrl ? { receiptUrl } : {}),
+        ...(engravingDesigns?.length ? { engravingDesigns } : {}),
       };
 
       const doPost = async (token?: string) => {

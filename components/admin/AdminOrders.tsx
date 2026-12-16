@@ -46,11 +46,13 @@ import {
   ShoppingBag,
   PlusCircle,
   Trash,
+  Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AppDispatch, RootState } from '@/redux/store';
 import { TokenGetter } from '@/lib/apiClient';
 import { ReceiptDetailCard, ReceiptTableActions } from './ReceiptButtons';
+import EngravingDesignsCard from './EngravingDesignsCard';
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   PENDING: { label: 'Pendiente', color: 'bg-yellow-100 text-yellow-800' },
@@ -489,6 +491,15 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                         >
                           <Info className="h-5 w-5" />
                         </button>
+                        {!!order.engravingDesigns?.length && (
+                          <button
+                            onClick={() => setViewingOrderItems(order)}
+                            className="rounded-full p-2 text-[#B8860B] transition hover:bg-amber-50"
+                            title={`Ver grabados (${order.engravingDesigns.length})`}
+                          >
+                            <Sparkles className="h-5 w-5" />
+                          </button>
+                        )}
                         {order.receiptUrl && (
                           <ReceiptTableActions orderId={order.id} receiptUrl={order.receiptUrl} />
                         )}
@@ -560,6 +571,15 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                 >
                   <Info className="h-4 w-4" />
                 </button>
+                {!!order.engravingDesigns?.length && (
+                  <button
+                    onClick={() => setViewingOrderItems(order)}
+                    className="rounded-lg p-2 text-[#B8860B] transition hover:bg-amber-50"
+                    title={`Ver grabados (${order.engravingDesigns.length})`}
+                  >
+                    <Sparkles className="h-4 w-4" />
+                  </button>
+                )}
                 {order.receiptUrl && (
                   <ReceiptTableActions orderId={order.id} receiptUrl={order.receiptUrl} compact />
                 )}
@@ -724,6 +744,12 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                       </p>
                     </div>
                   </>
+                )}
+                {!!viewingOrderItems.engravingDesigns?.length && (
+                  <EngravingDesignsCard
+                    orderId={viewingOrderItems.id}
+                    designs={viewingOrderItems.engravingDesigns}
+                  />
                 )}
                 {viewingOrderItems.receiptUrl && (
                   <ReceiptDetailCard
