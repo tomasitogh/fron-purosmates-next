@@ -29,9 +29,6 @@
     }
   },
   "app/carrito/page.tsx": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     },

@@ -2,6 +2,7 @@ import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import axios from 'axios';
 // import { CategoryId } from '@/lib/constants'; // [DESHABILITADO] Solo se usaba para detectar combo Mate+Bombilla
 import { TokenGetter, withAuthRetry } from '@/lib/apiClient';
+import { applyCustomizedQty } from '@/lib/cartCustomization';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 
 // Types
@@ -240,6 +241,15 @@ const cartSlice = createSlice({
         }
       }
     },
+    // Varias unidades del mismo producto: el cliente elige cuántas van con
+    // grabado (cada una lleva su propio diseño en el checkout).
+    setCustomizedQty: (
+      state,
+      action: PayloadAction<{ variantId: number; customizedQty: number }>
+    ) => {
+      const { variantId, customizedQty } = action.payload;
+      state.items = applyCustomizedQty(state.items, variantId, customizedQty);
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -291,8 +301,14 @@ const cartSlice = createSlice({
   },
 });
 
-export const { setCart, decrementItem, removeItem, clearCart, toggleCustomization } =
-  cartSlice.actions;
+export const {
+  setCart,
+  decrementItem,
+  removeItem,
+  clearCart,
+  toggleCustomization,
+  setCustomizedQty,
+} = cartSlice.actions;
 
 // Selectors
 export const selectCartItems = (state: { cart: CartState }) => state.cart.items;
