@@ -38,12 +38,12 @@ interface AdminLayoutProps {
 const tabs = [
   { id: 'products' as AdminTab, label: 'Productos', icon: Package },
   { id: 'orders' as AdminTab, label: 'Pedidos', icon: ShoppingBag },
-  { id: 'stock' as AdminTab, label: 'Stock', icon: Warehouse },
+  { id: 'seo' as AdminTab, label: 'SEO e IA', icon: Search },
   { id: 'expenses' as AdminTab, label: 'Gastos y Costos', icon: FileSpreadsheet },
   { id: 'mayorista' as AdminTab, label: 'Mayorista', icon: Briefcase },
   { id: 'compras' as AdminTab, label: 'Compras', icon: ShoppingCart },
   { id: 'calendar' as AdminTab, label: 'Calendario', icon: CalendarDays },
-  { id: 'seo' as AdminTab, label: 'SEO e IA', icon: Search },
+  { id: 'stock' as AdminTab, label: 'Stock', icon: Warehouse },
   { id: 'settings' as AdminTab, label: 'Ajustes', icon: Settings },
 ];
 

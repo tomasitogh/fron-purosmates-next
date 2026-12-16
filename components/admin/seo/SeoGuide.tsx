@@ -67,8 +67,9 @@ export default function SeoGuide() {
             citan.
           </li>
           <li>
-            <b>Local:</b> para “dónde comprar un mate en Canning” manda el Perfil de Empresa de
-            Google y las reseñas que nombran la zona.
+            <b>Local sin local:</b> para “dónde comprar un mate en Canning / Monte Grande” manda el
+            Perfil de Empresa de Google como negocio con zona de servicio (sin dirección visible),
+            las reseñas que nombran la zona y las menciones en la comunidad de zona sur.
           </li>
           <li>
             <b>Instagram → ventas:</b> cada reel que funciona tiene que llevar a un lugar concreto

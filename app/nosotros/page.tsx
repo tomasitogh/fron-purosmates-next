@@ -8,11 +8,11 @@ const baseUrl = getBaseUrl();
 export const metadata: Metadata = {
   title: 'Sobre Nosotros - Puros Mates | Mates Artesanales Argentinos',
   description:
-    'Conocé la historia de Puros Mates. Somos una tienda de mates artesanales argentinos de Canning, Buenos Aires. Envíos a todo el país. Atención personalizada.',
+    'Conocé la historia de Puros Mates. Somos una tienda de mates artesanales argentinos de Canning y Monte Grande, Buenos Aires. Envíos a todo el país. Atención personalizada.',
   openGraph: {
     title: 'Sobre Nosotros - Puros Mates',
     description:
-      'Conocé la historia de Puros Mates. Mates artesanales argentinos de Canning, Buenos Aires.',
+      'Conocé la historia de Puros Mates. Mates artesanales argentinos de Canning y Monte Grande, Buenos Aires.',
     type: 'website',
     locale: 'es_AR',
     siteName: 'Puros Mates',
@@ -186,9 +186,10 @@ export default function AboutUsPage() {
           </p>
 
           <p>
-            Puros Mates lo llevamos adelante <strong>Luciana y Tomás</strong>, desde Canning (Buenos
-            Aires). Somos nosotros los que te respondemos por WhatsApp, armamos cada pedido y
-            coordinamos cada grabado. Para vernos en el día a día, seguinos en{' '}
+            Puros Mates lo llevamos adelante <strong>Luciana y Tomás</strong>, desde la zona de
+            Canning y Monte Grande (Buenos Aires). No tenemos local a la calle: vendemos online y
+            somos nosotros los que te respondemos por WhatsApp, armamos cada pedido y coordinamos
+            cada grabado y la entrega. Para vernos en el día a día, seguinos en{' '}
             <a
               href="https://www.instagram.com/puros.mates/"
               target="_blank"

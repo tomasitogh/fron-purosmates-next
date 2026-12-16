@@ -26,8 +26,10 @@ export const DEFAULT_PROMPTS: SeoPromptPayload[] = [
   // Local
   p('¿Dónde comprar un mate en Buenos Aires?', 'Local', 'LOCAL'),
   p('¿Dónde comprar un mate en Canning?', 'Local', 'LOCAL'),
+  p('¿Dónde comprar un mate en Monte Grande?', 'Local', 'LOCAL'),
+  p('Mate personalizado con entrega en Canning o Monte Grande', 'Local', 'LOCAL'),
   p('Tienda de mates en zona sur del Gran Buenos Aires', 'Local', 'LOCAL'),
-  p('Mates artesanales en Canning, Ezeiza o Esteban Echeverría', 'Local', 'LOCAL'),
+  p('Mates artesanales en Esteban Echeverría, Ezeiza o San Vicente', 'Local', 'LOCAL'),
   p('mates cerca de mí', 'Local', 'LOCAL'),
   // Personalizado
   p('¿Dónde personalizar un mate?', 'Personalizado', 'COMPRA'),
@@ -71,9 +73,10 @@ export const DEFAULT_COMPETITORS: SeoCompetitorPayload[] = [
 export const BASE_PLAYBOOK: SuggestedAction[] = [
   {
     source: 'base:google-business-profile',
-    title: 'Crear y completar el Perfil de Empresa de Google (Canning)',
+    title:
+      'Perfil de Empresa de Google sin local: negocio con zona de servicio (Canning / Monte Grande)',
     description:
-      'Es lo que más pesa para "mates en Canning / cerca de mí" y lo que leen AI Overview y AI Mode para recomendaciones locales. Categoría "Tienda de regalos" o similar, zona de servicio (Canning, Ezeiza, Esteban Echeverría, San Vicente, CABA con envío), horarios, WhatsApp, link a la web, 10+ fotos reales (ustedes, el grabado, los productos). Si no quieren mostrar la dirección, configurarlo como negocio con zona de servicio.',
+      'No hace falta local a la calle: Google permite perfiles de "empresa de servicio a domicilio" que no muestran dirección, solo la zona que atienden. Califica porque entregan en mano en la zona. Al crearlo: decir que NO tienen ubicación que los clientes puedan visitar, cargar la zona de servicio (Canning, Monte Grande, Esteban Echeverría, Ezeiza, San Vicente…), categoría "Tienda de regalos" o similar, WhatsApp, web y 10+ fotos reales. Google pide una dirección para verificar (suele ser un video), pero queda oculta. Es lo que pesa para "mates en Canning / Monte Grande / cerca de mí" y lo que leen AI Overview y AI Mode para recomendaciones locales.',
     category: 'LOCAL',
     impact: 'ALTO',
   },
@@ -118,6 +121,22 @@ export const BASE_PLAYBOOK: SuggestedAction[] = [
     impact: 'MEDIO',
   },
   {
+    source: 'base:merchant-center',
+    title: 'Google Merchant Center: productos gratis en Google Shopping',
+    description:
+      'Funciona sin local: es para tiendas online. Los productos se cargan solos desde https://www.purosmates.com.ar/feeds/google-merchant.xml (fuente de datos "programada", una vez por día) y aparecen gratis en la pestaña Shopping, en imágenes y a veces en los resultados de "comprar mate imperial". También es la vía para que Google muestre la calificación de la tienda.',
+    category: 'TECNICO',
+    impact: 'ALTO',
+  },
+  {
+    source: 'base:menciones-locales',
+    title: 'Aparecer en la comunidad de zona sur (sin local)',
+    description:
+      'Grupos de Facebook y cuentas de Instagram de Canning y Monte Grande, ferias y mercados de la zona, medios locales de Esteban Echeverría. Cada mención "Puros Mates, de Canning / Monte Grande" con link ayuda a que Google y las IAs nos asocien con la zona aunque no haya local.',
+    category: 'LOCAL',
+    impact: 'MEDIO',
+  },
+  {
     source: 'base:menciones-externas',
     title: 'Conseguir menciones en sitios que citan las IAs',
     description:
@@ -127,9 +146,9 @@ export const BASE_PLAYBOOK: SuggestedAction[] = [
   },
   {
     source: 'base:pagina-zona-sur',
-    title: 'Página "Mates en Canning y zona sur" con envío gratis y retiro',
+    title: 'Página "Mates en Canning y Monte Grande" (sin local, con entrega en la zona)',
     description:
-      'Landing local con respuesta directa arriba ("En Canning el envío es gratis; a Ezeiza, Esteban Echeverría y San Vicente llega en X días"), mapa de zonas, preguntas frecuentes y reseñas locales. Enlazarla desde el footer y el Perfil de Empresa.',
+      'Landing local con respuesta directa arriba: "Somos de Canning / Monte Grande. No tenemos local a la calle: coordinamos la entrega por WhatsApp; en Canning el envío es gratis y al resto de la zona sur llega en X días". Zonas que cubren, cómo se coordina la entrega, preguntas frecuentes y reseñas de clientes de la zona. Enlazarla desde el footer y el Perfil de Empresa.',
     category: 'LOCAL',
     impact: 'MEDIO',
   },
