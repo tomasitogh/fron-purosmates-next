@@ -385,7 +385,7 @@ const INTENT_ADVICE: Record<SeoIntent, { category: SuggestedAction['category']; 
   },
   LOCAL: {
     category: 'LOCAL',
-    text: 'Para preguntas locales pesan el Perfil de Empresa de Google, las reseñas con la zona en el texto y una página local (Canning / zona sur) con envío y tiempos.',
+    text: 'Para preguntas locales pesan el Perfil de Empresa de Google (como negocio con zona de servicio, sin local), las reseñas con la zona en el texto y una página local (Canning / Monte Grande) con cómo se coordina la entrega.',
   },
   REGALO: {
     category: 'CONTENIDO',
@@ -533,7 +533,7 @@ export function buildClaudeReport(input: {
   lines.push(`# Informe SEO / GEO de Puros Mates (${today.toISOString().slice(0, 10)})`);
   lines.push('');
   lines.push(
-    'Puros Mates (purosmates.com.ar) es una tienda online de mates artesanales, bombillas, yerbas y accesorios con grabado láser personalizado, de Canning (Buenos Aires), llevada por Luciana y Tomás. Envíos a todo el país, gratis en Canning. Pago por transferencia o efectivo.'
+    'Puros Mates (purosmates.com.ar) es una tienda online de mates artesanales, bombillas, yerbas y accesorios con grabado láser personalizado, de la zona Canning / Monte Grande (Buenos Aires), llevada por Luciana y Tomás. No tiene local a la calle: venden online y coordinan la entrega por WhatsApp. Envíos a todo el país, gratis en Canning. Pago por transferencia o efectivo.'
   );
   lines.push('');
   const score = overallScore(prompts, checks);

@@ -48,15 +48,21 @@ todo lo cargado para pegar en Claude y pedir el plan de la semana.
 
 ### Una sola vez (lo que más pesa)
 
-1. **Perfil de Empresa de Google** en Canning (zona de servicio si no se quiere mostrar la
-   dirección), con fotos reales, WhatsApp y link a la web. Es la base de "mates en Canning",
+1. **Perfil de Empresa de Google sin local** (somos de Canning / Monte Grande y no tenemos local a
+   la calle). Google lo permite como _negocio con zona de servicio_: al crearlo se indica que los
+   clientes no visitan una ubicación, se carga la zona que se atiende (Canning, Monte Grande,
+   Esteban Echeverría, Ezeiza, San Vicente…) y la dirección que se usa para verificar queda oculta.
+   Califica porque entregan en mano en la zona; un negocio que solo despacha por correo no
+   calificaría. Con el perfil vienen las reseñas de Google. Es la base de "mates en Canning",
    "cerca de mí" y de las recomendaciones locales de AI Overview / AI Mode.
-2. **Reseñas de Google**: pedirlas por WhatsApp a cada cliente 2-3 días después de la entrega,
+2. **Google Merchant Center** (gratis, no necesita local): los productos aparecen en Google
+   Shopping e imágenes para búsquedas como "comprar mate imperial".
+3. **Reseñas de Google**: pedirlas por WhatsApp a cada cliente 2-3 días después de la entrega,
    pidiendo que mencionen producto y zona.
-3. **Caras reales**: /nosotros ya dice que la tienda la llevan Luciana y Tomás; falta sumar fotos
+4. **Caras reales**: /nosotros ya dice que no hay local a la calle y que la tienda la llevan Luciana y Tomás; falta sumar fotos
    de ustedes, la historia y cuántos pedidos/grabados llevan. Es la respuesta a "¿es confiable?".
-4. **Reseñas visibles en la web** (home y productos), con nombre y ciudad.
-5. **/customize**: arriba, precio del grabado, plazo, fotos de grabados reales y botón a comprar.
+5. **Reseñas visibles en la web** (home y productos), con nombre y ciudad.
+6. **/customize**: arriba, precio del grabado, plazo, fotos de grabados reales y botón a comprar.
 
 ### Instagram → ventas
 
