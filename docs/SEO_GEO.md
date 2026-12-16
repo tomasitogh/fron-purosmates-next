@@ -57,6 +57,8 @@ todo lo cargado para pegar en Claude y pedir el plan de la semana.
    "cerca de mí" y de las recomendaciones locales de AI Overview / AI Mode.
 2. **Google Merchant Center** (gratis, no necesita local): los productos aparecen en Google
    Shopping e imágenes para búsquedas como "comprar mate imperial".
+   El feed de productos está en `/feeds/google-merchant.xml` (solo productos con stock, con el
+   precio público; se genera desde el backend, ver `lib/merchantFeed.ts`).
 3. **Reseñas de Google**: pedirlas por WhatsApp a cada cliente 2-3 días después de la entrega,
    pidiendo que mencionen producto y zona.
 4. **Caras reales**: /nosotros ya dice que no hay local a la calle y que la tienda la llevan Luciana y Tomás; falta sumar fotos

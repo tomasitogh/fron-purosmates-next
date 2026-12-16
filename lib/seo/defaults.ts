@@ -124,7 +124,7 @@ export const BASE_PLAYBOOK: SuggestedAction[] = [
     source: 'base:merchant-center',
     title: 'Google Merchant Center: productos gratis en Google Shopping',
     description:
-      'Funciona sin local: es para tiendas online. Se cargan los productos (se puede con un feed o una hoja de cálculo) y aparecen gratis en la pestaña Shopping, en imágenes y a veces en los resultados de "comprar mate imperial". También es la vía para que Google muestre la calificación de la tienda.',
+      'Funciona sin local: es para tiendas online. Los productos se cargan solos desde https://www.purosmates.com.ar/feeds/google-merchant.xml (fuente de datos "programada", una vez por día) y aparecen gratis en la pestaña Shopping, en imágenes y a veces en los resultados de "comprar mate imperial". También es la vía para que Google muestre la calificación de la tienda.',
     category: 'TECNICO',
     impact: 'ALTO',
   },
