@@ -12,9 +12,8 @@ import AdminExpenses from '@/components/admin/AdminExpenses';
 import AdminMayorista from '@/components/admin/AdminMayorista';
 import AdminCalendar from '@/components/admin/AdminCalendar';
 import AdminCompras from '@/components/admin/AdminCompras';
-
-type AdminTab =
-  'products' | 'orders' | 'settings' | 'stock' | 'expenses' | 'mayorista' | 'calendar' | 'compras';
+import AdminSeo from '@/components/admin/seo/AdminSeo';
+import type { AdminTab } from '@/components/admin/AdminLayout';
 
 export default function AdminPanel() {
   const { user: clerkUser, isLoaded } = useUser();
@@ -30,7 +29,8 @@ export default function AdminPanel() {
     tabParam === 'expenses' ||
     tabParam === 'mayorista' ||
     tabParam === 'calendar' ||
-    tabParam === 'compras'
+    tabParam === 'compras' ||
+    tabParam === 'seo'
       ? tabParam
       : 'products';
 
@@ -77,6 +77,7 @@ export default function AdminPanel() {
       {activeTab === 'mayorista' && <AdminMayorista getToken={getToken} />}
       {activeTab === 'calendar' && <AdminCalendar getToken={getToken} />}
       {activeTab === 'compras' && <AdminCompras getToken={getToken} />}
+      {activeTab === 'seo' && <AdminSeo getToken={getToken} />}
       {activeTab === 'settings' && <AdminSettings getToken={getToken} />}
     </AdminLayout>
   );

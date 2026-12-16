@@ -15,10 +15,19 @@ import {
   X,
   CalendarDays,
   ShoppingCart,
+  Search,
 } from 'lucide-react';
 
 export type AdminTab =
-  'products' | 'orders' | 'settings' | 'stock' | 'expenses' | 'mayorista' | 'calendar' | 'compras';
+  | 'products'
+  | 'orders'
+  | 'settings'
+  | 'stock'
+  | 'expenses'
+  | 'mayorista'
+  | 'calendar'
+  | 'compras'
+  | 'seo';
 
 interface AdminLayoutProps {
   activeTab: AdminTab;
@@ -34,6 +43,7 @@ const tabs = [
   { id: 'mayorista' as AdminTab, label: 'Mayorista', icon: Briefcase },
   { id: 'compras' as AdminTab, label: 'Compras', icon: ShoppingCart },
   { id: 'calendar' as AdminTab, label: 'Calendario', icon: CalendarDays },
+  { id: 'seo' as AdminTab, label: 'SEO e IA', icon: Search },
   { id: 'settings' as AdminTab, label: 'Ajustes', icon: Settings },
 ];
 

@@ -185,6 +185,20 @@ export default function AboutUsPage() {
             cliente, dónde cada Puro Matero tiene su contacto de confianza que somos nosotros.
           </p>
 
+          <p>
+            Puros Mates lo llevamos adelante <strong>Luciana y Tomás</strong>, desde Canning (Buenos
+            Aires). Somos nosotros los que te respondemos por WhatsApp, armamos cada pedido y
+            coordinamos cada grabado. Para vernos en el día a día, seguinos en{' '}
+            <a
+              href="https://www.instagram.com/puros.mates/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#254642] decoration-2 transition-all hover:!text-[#254642] hover:!underline"
+            >
+              Instagram (@puros.mates)
+            </a>
+            .
+          </p>
           <div className="my-8 flex justify-center">
             <div className="bg-white p-2 shadow-lg">
               <Image

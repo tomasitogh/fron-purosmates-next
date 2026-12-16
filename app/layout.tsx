@@ -99,8 +99,20 @@ function OrganizationJsonLd() {
     url: baseUrl,
     logo: `${baseUrl}/logo-purosmates.png`,
     description:
-      'Tienda online de mates artesanales argentinos. Mates de calabaza, madera, alpaca y más.',
+      'Tienda online de mates artesanales argentinos de Canning, Buenos Aires: mates de calabaza, madera y acero, bombillas, yerbas y accesorios, con grabado personalizado en la virola. Envíos a todo el país.',
     sameAs: ['https://www.instagram.com/puros.mates/', 'https://wa.me/5491130548207'],
+    founder: [
+      { '@type': 'Person', name: 'Luciana' },
+      { '@type': 'Person', name: 'Tomás' },
+    ],
+    areaServed: { '@type': 'Country', name: 'Argentina' },
+    knowsAbout: [
+      'Mates artesanales',
+      'Grabado láser en virolas de mate',
+      'Bombillas de alpaca',
+      'Yerba mate',
+      'Regalos empresariales',
+    ],
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: '+5491130548207',
