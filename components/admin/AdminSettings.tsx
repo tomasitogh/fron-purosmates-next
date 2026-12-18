@@ -35,6 +35,7 @@ import { TokenGetter, requireFreshToken } from '@/lib/apiClient';
 import SingleImageUploader from './SingleImageUploader';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import NumberInput from '@/components/NumberInput';
+import EngravingCostSettings from './EngravingCostSettings';
 
 interface ProductCategory {
   id: number;
@@ -509,6 +510,9 @@ export default function AdminSettings({ getToken }: AdminSettingsProps) {
   return (
     <div className="space-y-8">
       <div className="mx-auto max-w-4xl space-y-8">
+        {/* PRECIO DEL GRABADO */}
+        <EngravingCostSettings getToken={getToken} />
+
         {/* 1. BANNERS DEL CARRUSEL */}
         <section className="overflow-hidden rounded-xl border border-gray-100 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-y-2 border-b border-gray-100 bg-gray-50/50 px-4 py-3 sm:px-6 sm:py-4">

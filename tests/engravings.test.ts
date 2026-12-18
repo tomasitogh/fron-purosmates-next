@@ -1,6 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { engravingDownloadName, engravingUploadFile } from '../lib/engravings.ts';
+import {
+  engravingDownloadName,
+  engravingPngName,
+  engravingRasterUrl,
+  engravingUploadFile,
+  isSvgEngraving,
+} from '../lib/engravings.ts';
 
 void describe('diseños de grabado del pedido', () => {
   void it('el nombre de descarga dice pedido, mate y extensión', () => {
@@ -37,5 +43,31 @@ void describe('diseños de grabado del pedido', () => {
       engravingUploadFile({ file: null, content: 'IMAGE_SCREENSHOT', fileName: 'x.png' }),
       null
     );
+  });
+});
+
+void describe('grabados en PNG para el celular', () => {
+  const svg = 'https://res.cloudinary.com/demo/image/upload/v1/products/engravings/abc.svg';
+  const heic = 'https://res.cloudinary.com/demo/image/upload/v1/products/engravings/foto.HEIC';
+
+  void it('el PNG se llama como el pedido y el mate', () => {
+    assert.equal(engravingPngName(42, { position: 3, url: svg }), 'grabado-pedido-42-mate-3.png');
+  });
+
+  void it('reconoce los SVG por la extensión', () => {
+    assert.equal(isSvgEngraving(svg), true);
+    assert.equal(isSvgEngraving(`${svg}?v=2`), true);
+    assert.equal(isSvgEngraving(heic), false);
+  });
+
+  void it('las fotos se piden convertidas y achicadas a Cloudinary', () => {
+    assert.equal(
+      engravingRasterUrl(heic, 'png', 2048),
+      'https://res.cloudinary.com/demo/image/upload/f_png,c_limit,w_2048,h_2048/v1/products/engravings/foto.HEIC'
+    );
+  });
+
+  void it('los SVG quedan tal cual para no perder las tipografías', () => {
+    assert.equal(engravingRasterUrl(svg, 'png', 2048), svg);
   });
 });
