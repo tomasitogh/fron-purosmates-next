@@ -42,9 +42,10 @@ interface CustomizeToolbarProps {
   onUpdateSelected: (patch: SelectedElementPatch) => void;
   onDeleteSelected: () => void;
   onDeselect: () => void;
-  onDownloadSvg: () => void;
-  onConfirm: () => void;
+  onDownloadPng: () => void;
   onAttachToOrder: () => void;
+  /** Texto del botón principal ("Agregar al pedido" o "Guardar cambios"). */
+  attachLabel: string;
 }
 
 const SHAPE_BUTTONS: { kind: ShapeKind; label: string; Icon: typeof Heart }[] = [
@@ -72,9 +73,9 @@ export default function CustomizeToolbar({
   onUpdateSelected,
   onDeleteSelected,
   onDeselect,
-  onDownloadSvg,
-  onConfirm,
+  onDownloadPng,
   onAttachToOrder,
+  attachLabel,
 }: CustomizeToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [newText, setNewText] = useState('');
@@ -410,15 +411,15 @@ export default function CustomizeToolbar({
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#254642] p-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1a3330] active:scale-[0.99]"
               >
                 <ShoppingCart size={17} className="text-[#D4AF37]" />
-                Agregar personalizado al pedido
+                {attachLabel}
               </button>
               <button
                 type="button"
-                onClick={onDownloadSvg}
+                onClick={onDownloadPng}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white p-2.5 text-xs font-semibold text-stone-600 shadow-2xs transition hover:bg-stone-50 active:scale-[0.99]"
               >
                 <Download size={15} />
-                Descargar SVG
+                Guardar imagen (PNG)
               </button>
             </div>
           </div>

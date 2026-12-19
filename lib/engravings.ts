@@ -13,6 +13,11 @@ export interface EngravingDesign {
   /** Nombre del archivo que subió el cliente. */
   fileName?: string;
   url: string;
+  /**
+   * Solo diseños del personalizador: el mismo diseño en SVG (vector) para la
+   * grabadora láser. `url` es el PNG que vio el cliente.
+   */
+  svgUrl?: string;
 }
 
 /** Nombre al descargar: grabado-pedido-123-mate-1.svg */
@@ -21,17 +26,21 @@ export function engravingDownloadName(orderId: number | string, design: Engravin
   return `grabado-pedido-${orderId}-mate-${design.position}.${ext}`;
 }
 
-/** Archivo para subir: el que eligió el cliente, o el SVG del personalizador. */
-export function engravingUploadFile(design: {
-  file: File | null;
-  content: string;
-  fileName: string;
-}): File | null {
-  if (design.file) return design.file;
-  if (!design.content.includes('<svg')) return null;
-  const base =
-    design.fileName.replace(/\.svg$/i, '').replace(/[^a-zA-Z0-9._-]+/g, '-') || 'grabado';
-  return new File([design.content], `${base}.svg`, { type: 'image/svg+xml' });
+/** Nombre del SVG para la grabadora: grabado-pedido-123-mate-1.svg */
+export function engravingSvgName(orderId: number | string, design: EngravingDesign): string {
+  return `grabado-pedido-${orderId}-mate-${design.position}.svg`;
+}
+
+/** Nombre de archivo seguro a partir de un texto: "Diseño 1 · Virola" → "Diseno-1-Virola". */
+export function engravingBaseName(text: string): string {
+  return (
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\.(svg|png)$/i, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'grabado'
+  );
 }
 
 /** Extensión del archivo subido, en minúsculas ("svg", "png", "heic"...). */
