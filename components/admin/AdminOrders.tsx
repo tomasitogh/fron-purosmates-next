@@ -23,7 +23,9 @@ import {
   setQuantity,
   toOrderItemPayload,
   unitsToOrder,
+  manualPaymentStatus,
   type ManualItemRow,
+  type ManualPaymentMethod,
 } from '@/lib/manualOrderItems';
 import type { Product, ProductVariant } from '@/redux/productSlice';
 
@@ -118,8 +120,8 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
     floorApartment: '',
     extraIndications: '',
     status: 'CONFIRMED',
-    paymentStatus: 'PENDING',
-    paymentMethod: 'cash',
+    paymentMethod: 'cash' as ManualPaymentMethod,
+    paid: false,
     sendEmail: false,
   });
 
@@ -204,7 +206,7 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
             floorApartment: manualForm.floorApartment.trim() || undefined,
             extraIndications: manualForm.extraIndications.trim() || undefined,
             status: manualForm.status,
-            paymentStatus: manualForm.paymentStatus,
+            paymentStatus: manualPaymentStatus(manualForm.paymentMethod, manualForm.paid),
             paymentMethod: manualForm.paymentMethod,
             sendEmail: manualForm.sendEmail,
             total: manualTotal,
@@ -229,8 +231,8 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
         floorApartment: '',
         extraIndications: '',
         status: 'CONFIRMED',
-        paymentStatus: 'PENDING',
         paymentMethod: 'cash',
+        paid: false,
         sendEmail: false,
       });
       dispatch(fetchAllOrders(getToken));
@@ -1282,10 +1284,10 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                 <h4 className="mb-3 text-sm font-bold tracking-wide text-gray-800 uppercase">
                   4. Estado y Cobro
                 </h4>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-4">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-gray-700">
-                      Estado del Pedido
+                      Estado del pedido
                     </label>
                     <select
                       value={manualForm.status}
@@ -1300,37 +1302,64 @@ export default function AdminOrders({ getToken }: AdminOrdersProps) {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-gray-700">
-                      Estado del Pago
-                    </label>
-                    <select
-                      value={manualForm.paymentStatus}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, paymentStatus: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#254642] focus:outline-none"
+                    <p className="mb-1.5 text-xs font-semibold text-gray-700">¿Cómo paga?</p>
+                    <div
+                      className="grid grid-cols-3 gap-2"
+                      role="radiogroup"
+                      aria-label="Cómo paga"
                     >
-                      <option value="PENDING">Sin pagar</option>
-                      <option value="PAID_CASH">Pagado (Efectivo)</option>
-                      <option value="PAID_MP">Pagado (Mercado Pago)</option>
-                    </select>
+                      {(
+                        [
+                          ['cash', 'Efectivo'],
+                          ['transfer', 'Transferencia'],
+                          ['mp', 'Mercado Pago'],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={manualForm.paymentMethod === value}
+                          onClick={() => setManualForm({ ...manualForm, paymentMethod: value })}
+                          className={`rounded-lg border px-2 py-2 text-xs font-semibold transition sm:text-sm ${
+                            manualForm.paymentMethod === value
+                              ? 'border-[#254642] bg-[#254642] text-white'
+                              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-gray-700">
-                      Método de Pago
-                    </label>
-                    <select
-                      value={manualForm.paymentMethod}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, paymentMethod: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#254642] focus:outline-none"
-                    >
-                      <option value="cash">Efectivo</option>
-                      <option value="transfer">Transferencia Bancaria</option>
-                      <option value="mp">Mercado Pago</option>
-                    </select>
+                    <p className="mb-1.5 text-xs font-semibold text-gray-700">¿Ya pagó?</p>
+                    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Ya pagó">
+                      {(
+                        [
+                          [false, 'No, falta cobrar'],
+                          [true, 'Sí, ya pagó'],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          role="radio"
+                          aria-checked={manualForm.paid === value}
+                          onClick={() => setManualForm({ ...manualForm, paid: value })}
+                          className={`rounded-lg border px-2 py-2 text-xs font-semibold transition sm:text-sm ${
+                            manualForm.paid === value
+                              ? value
+                                ? 'border-green-700 bg-green-700 text-white'
+                                : 'border-red-600 bg-red-600 text-white'
+                              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

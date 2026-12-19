@@ -10,6 +10,7 @@ import {
   unitsToOrder,
   type ItemsResult,
   type ManualItemRow,
+  manualPaymentStatus,
 } from '../lib/manualOrderItems.ts';
 
 const camioneroNegro = {
@@ -123,5 +124,18 @@ void describe('ítems del pedido manual', () => {
       hasCustomization: false,
       unitPrice: 15000,
     });
+  });
+});
+
+void describe('pedido manual: cómo paga y si ya pagó', () => {
+  void it('sin pagar queda pendiente, pague como pague', () => {
+    assert.equal(manualPaymentStatus('cash', false), 'PENDING');
+    assert.equal(manualPaymentStatus('mp', false), 'PENDING');
+  });
+
+  void it('pagado: Mercado Pago es PAID_MP; efectivo y transferencia, PAID_CASH', () => {
+    assert.equal(manualPaymentStatus('mp', true), 'PAID_MP');
+    assert.equal(manualPaymentStatus('cash', true), 'PAID_CASH');
+    assert.equal(manualPaymentStatus('transfer', true), 'PAID_CASH');
   });
 });

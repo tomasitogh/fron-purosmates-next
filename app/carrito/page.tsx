@@ -22,10 +22,19 @@ import {
   variantTotalQty,
   type DesignSlot,
 } from '@/lib/cartCustomization';
+import { engravingBaseName, type EngravingDesign as OrderEngravingDesign } from '@/lib/engravings';
+import { designToFiles } from '@/lib/customize/png-export';
 import {
-  engravingUploadFile,
-  type EngravingDesign as SavedEngravingDesign,
-} from '@/lib/engravings';
+  SAVED_DESIGNS_EVENT,
+  SAVED_DESIGNS_STORAGE_KEY,
+  autoAssignDesigns,
+  clearSavedDesigns,
+  loadSavedDesigns,
+  savedDesignLabel,
+  type SavedDesign,
+} from '@/lib/customize/saved-designs';
+import DesignThumb from '@/components/engraving/DesignThumb';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useState, useEffect, useCallback } from 'react';
@@ -41,18 +50,10 @@ import {
   Upload,
   FileText,
   CheckCircle,
-  ExternalLink,
   Sparkles,
+  Pencil,
 } from 'lucide-react';
 import ProductModal, { Product } from '@/components/ProductModal';
-import { generateSvgFromDesign } from '@/lib/customize/svg-generator';
-import {
-  ATTACHED_SVG_NAME_KEY,
-  ATTACHED_SVG_STORAGE_KEY,
-  CRIOLLO_STORAGE_KEY,
-  DESIGN_STORAGE_KEY,
-  LEATHER_STORAGE_KEY,
-} from '@/components/customize/constants';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 
@@ -70,8 +71,22 @@ export default function Carrito() {
   const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
   const [comprobantePreview, setComprobantePreview] = useState<string | null>(null);
   const [mateNotes, setMateNotes] = useState('');
-  // Un diseño por cada mate con grabado, por clave de DesignSlot.
-  const [designs, setDesigns] = useState<Record<string, EngravingDesign>>({});
+  // Un diseño por cada mate con grabado, por clave de DesignSlot. Se guarda
+  // también en memoria del módulo para no perderlo al ir al personalizador y volver.
+  const [designs, setDesignsState] = useState<Record<string, EngravingDesign>>(
+    () => slotMemory.designs
+  );
+  const setDesigns = useCallback(
+    (update: (prev: Record<string, EngravingDesign>) => Record<string, EngravingDesign>) => {
+      setDesignsState((prev) => {
+        const next = update(prev);
+        rememberSlotDesigns(next);
+        return next;
+      });
+    },
+    []
+  );
+  const [savedDesigns, setSavedDesigns] = useState<SavedDesign[]>([]);
 
   const [guestData, setGuestData] = useState({
     firstname: '',
@@ -123,65 +138,107 @@ export default function Carrito() {
   }, [isAuthenticated, getToken]);
 
   const slots = designSlots(items);
-  const firstSlotKey = slots[0]?.key;
-  const firstSlotFilled = firstSlotKey ? !!designs[firstSlotKey] : true;
+  const slotKeysJoined = slots.map((slot) => slot.key).join(',');
+  const filledCount = slots.filter((slot) => designs[slot.key]).length;
 
-  const setSlotDesign = useCallback((key: string, design: EngravingDesign | null) => {
-    setDesigns((prev) => {
-      const old = prev[key];
-      if (old?.previewImg && old.previewImg !== design?.previewImg) {
-        URL.revokeObjectURL(old.previewImg);
-      }
-      const next = { ...prev };
-      if (design) next[key] = design;
-      else delete next[key];
-      return next;
-    });
-  }, []);
-
-  // Carga en un mate el último diseño guardado por el personalizador.
-  const loadSavedDesignInto = useCallback(
-    async (key: string): Promise<boolean> => {
-      const design = await readSavedDesign();
-      if (!design) return false;
-      setSlotDesign(key, design);
-      return true;
+  const setSlotDesign = useCallback(
+    (key: string, design: EngravingDesign | null) => {
+      setDesigns((prev) => {
+        const old = prev[key];
+        if (old?.kind === 'file' && old.previewImg && old !== design) {
+          URL.revokeObjectURL(old.previewImg);
+        }
+        const next = { ...prev };
+        if (design) next[key] = design;
+        else delete next[key];
+        return next;
+      });
     },
-    [setSlotDesign]
+    [setDesigns]
   );
 
-  // Al primer mate con grabado se le carga solo el diseño guardado (como antes).
-  // Los demás se cargan a mano, para no repetir el mismo diseño sin querer.
+  // Diseños del personalizador: se leen al entrar y cuando cambian (otra
+  // pestaña, o al volver a la página).
   useEffect(() => {
-    if (firstSlotKey && !firstSlotFilled) {
-      void loadSavedDesignInto(firstSlotKey);
-    }
-  }, [firstSlotKey, firstSlotFilled, loadSavedDesignInto]);
-
-  // Sincronizar automáticamente si el usuario diseñó en otra pestaña/ventana o volvió al carrito
-  useEffect(() => {
-    const handleSync = () => {
-      if (firstSlotKey && !firstSlotFilled) {
-        void loadSavedDesignInto(firstSlotKey);
-      }
+    const refresh = () => setSavedDesigns(loadSavedDesigns());
+    refresh();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SAVED_DESIGNS_STORAGE_KEY) refresh();
     };
-    window.addEventListener('storage', handleSync);
-    window.addEventListener('focus', handleSync);
+    window.addEventListener(SAVED_DESIGNS_EVENT, refresh);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', refresh);
     return () => {
-      window.removeEventListener('storage', handleSync);
-      window.removeEventListener('focus', handleSync);
+      window.removeEventListener(SAVED_DESIGNS_EVENT, refresh);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', refresh);
     };
-  }, [firstSlotKey, firstSlotFilled, loadSavedDesignInto]);
+  }, []);
+
+  // A cada mate sin diseño le toca uno del personalizador que no use otro
+  // mate. Los diseños borrados en el personalizador se sueltan.
+  useEffect(() => {
+    const keys = slotKeysJoined ? slotKeysJoined.split(',') : [];
+    setDesigns((prev) => {
+      const savedIds = new Set(savedDesigns.map((d) => d.id));
+      const assigned: Record<string, string> = {};
+      let changed = false;
+      const next = { ...prev };
+      for (const key of keys) {
+        const current = prev[key];
+        if (!current) continue;
+        if (current.kind === 'saved' && !savedIds.has(current.savedId)) {
+          delete next[key];
+          changed = true;
+          continue;
+        }
+        assigned[key] = current.kind === 'saved' ? current.savedId : 'file';
+      }
+      for (const key of keys) {
+        if (!prev[key] && clearedSlots.has(key)) {
+          // Solo recibe un diseño hecho especialmente para este mate.
+          const own = savedDesigns.find(
+            (d) => d.forSlot === key && !Object.values(assigned).includes(d.id)
+          );
+          if (own) {
+            next[key] = { kind: 'saved', savedId: own.id };
+            changed = true;
+            clearedSlots.delete(key);
+            assigned[key] = own.id;
+          } else {
+            assigned[key] = 'cleared';
+          }
+        }
+      }
+      const fresh = autoAssignDesigns(keys, savedDesigns, assigned);
+      for (const [key, savedId] of Object.entries(fresh)) {
+        next[key] = { kind: 'saved', savedId };
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [slotKeysJoined, savedDesigns, setDesigns]);
 
   const handleConfirmCart = () => {
     setShowCheckout(true);
-    // Scroll to checkout section
+    // Lleva al principio de "Finalizar compra". Se calcula la posición a mano
+    // (con lugar para el encabezado fijo) y se repite cuando termina de
+    // acomodarse la página: en iPhone el scroll suave a veces quedaba al final.
+    const goToCheckout = (smooth: boolean) => {
+      const section = document.getElementById('checkout-section');
+      if (!section) return;
+      const top = section.getBoundingClientRect().top + window.scrollY - 90;
+      window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+    };
+    setTimeout(() => goToCheckout(true), 100);
     setTimeout(() => {
-      document.getElementById('checkout-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
+      // Solo corrige si quedó lejos (no pelea con el dedo del cliente).
+      const top = document.getElementById('checkout-section')?.getBoundingClientRect().top;
+      if (top !== undefined && (top < 0 || top > 250)) goToCheckout(false);
+    }, 900);
   };
 
-  const handleUploadSvgFile = async (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadFile = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -189,53 +246,41 @@ export default function Carrito() {
       toast.error('El archivo supera los 10 MB. Por favor subí uno más liviano.');
       return;
     }
-    try {
-      if (file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml') {
-        const text = await file.text();
-        if (text.includes('<svg')) {
-          setSlotDesign(key, { content: text, previewImg: null, fileName: file.name, file });
-          toast.success('Diseño SVG cargado correctamente');
-        } else {
-          toast.error('El archivo no parece ser un SVG válido');
-        }
-      } else if (file.type.startsWith('image/')) {
-        setSlotDesign(key, {
-          content: 'IMAGE_SCREENSHOT',
-          previewImg: URL.createObjectURL(file),
-          file,
-          fileName: file.name,
-        });
-        toast.success('Diseño cargado correctamente');
-      } else {
-        toast.error('Por favor, subí un archivo en formato .svg');
-      }
-    } catch (err) {
-      console.error('Error al leer archivo de grabado', err);
-      toast.error('No se pudo leer el archivo');
+    const isSvg = file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml';
+    const isImage = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+    if (!isSvg && !isImage) {
+      toast.error('Subí una imagen (foto, captura o PNG/JPG).');
+      return;
+    }
+    clearedSlots.delete(key);
+    setSlotDesign(key, {
+      kind: 'file',
+      file,
+      fileName: file.name,
+      previewImg: URL.createObjectURL(file),
+    });
+    toast.success('Diseño cargado');
+  };
+
+  const handlePickSaved = (slot: DesignSlot, design: SavedDesign) => {
+    const repeated = slots.find((other) => {
+      const d = designs[other.key];
+      return other.key !== slot.key && d?.kind === 'saved' && d.savedId === design.id;
+    });
+    clearedSlots.delete(slot.key);
+    setSlotDesign(slot.key, { kind: 'saved', savedId: design.id });
+    if (repeated) {
+      toast(
+        `Es el mismo diseño que el del mate ${repeated.position}. Si este mate lleva otro, diseñalo con "Diseñar el grabado de este mate".`,
+        { icon: '⚠️', duration: 7000 }
+      );
     }
   };
 
-  const handleLoadSaved = async (slot: DesignSlot) => {
-    const design = await readSavedDesign();
-    if (!design) {
-      toast(
-        'No encontramos un diseño guardado aún. Podés diseñarlo haciendo clic en el botón de arriba.',
-        { icon: '✨' }
-      );
-      return;
-    }
-    const repeated = slots.find(
-      (other) => other.key !== slot.key && designs[other.key]?.content === design.content
-    );
-    setSlotDesign(slot.key, design);
-    if (repeated) {
-      toast(
-        `Es el mismo diseño que cargaste para el mate ${repeated.position}. Si este mate lleva otro, diseñalo en el personalizador y volvé a cargarlo.`,
-        { icon: '⚠️', duration: 7000 }
-      );
-    } else {
-      toast.success('¡Diseño del personalizador cargado con éxito!');
-    }
+  const designName = (design: EngravingDesign): string => {
+    if (design.kind === 'file') return design.fileName;
+    const saved = savedDesigns.find((d) => d.id === design.savedId);
+    return saved ? savedDesignLabel(savedDesigns, saved) : 'Diseño del personalizador';
   };
 
   const handleFinalizePurchase = async () => {
@@ -319,15 +364,14 @@ export default function Carrito() {
         const failed: number[] = [];
         for (const slot of slots) {
           const design = designs[slot.key];
-          const file = design ? engravingUploadFile(design) : null;
-          const url = file ? await uploadEngraving(file) : null;
-          if (design && url) {
+          const uploaded = design ? await uploadSlotDesign(design, slot, savedDesigns) : null;
+          if (design && uploaded) {
             engravingDesigns.push({
               position: slot.position,
               variantId: slot.variantId,
               label: slotLabel(items, slot),
-              fileName: design.fileName,
-              url,
+              fileName: designName(design),
+              ...uploaded,
             });
           } else {
             failed.push(slot.position);
@@ -353,12 +397,13 @@ export default function Carrito() {
       }
       if (slots.length === 1) {
         const only = designs[slots[0].key];
-        if (only) indicationsList.push(`Grabado: ${only.fileName}`);
+        if (only) indicationsList.push(`Grabado: ${designName(only)}`);
       } else if (slots.length > 1) {
         // La columna del pedido es corta: nombres recortados.
-        const names = slots.map(
-          (slot) => `${slot.position}) ${shorten(designs[slot.key]?.fileName ?? '-', 30)}`
-        );
+        const names = slots.map((slot) => {
+          const design = designs[slot.key];
+          return `${slot.position}) ${shorten(design ? designName(design) : '-', 30)}`;
+        });
         indicationsList.push(`Grabados (${slots.length}): ${names.join(', ')}`);
       }
       if (paymentMethod === 'transfer' && comprobanteFile) {
@@ -413,6 +458,9 @@ export default function Carrito() {
         }
 
         dispatch({ type: 'cart/clearCart' });
+        // El pedido ya tiene sus diseños: el próximo empieza de cero.
+        clearSavedDesigns();
+        forgetSlotDesigns();
       } else {
         toast.error('Error al crear la orden');
       }
@@ -512,7 +560,7 @@ export default function Carrito() {
 
                   {/* Controles: cantidad, personalizar, eliminar */}
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <div className="flex items-center rounded-md border border-gray-200">
+                    <div className="flex items-center rounded-md border border-gray-300 bg-white">
                       <button
                         onClick={() =>
                           dispatch(
@@ -522,10 +570,10 @@ export default function Carrito() {
                             })
                           )
                         }
-                        className="flex h-8 w-8 items-center justify-center rounded-l-md transition hover:bg-gray-100 active:bg-gray-200"
+                        className="flex h-9 w-9 items-center justify-center rounded-l-md border-0 p-0 text-gray-800 transition hover:bg-gray-100 active:bg-gray-200"
                         aria-label="Disminuir cantidad"
                       >
-                        <Minus className="h-3.5 w-3.5" />
+                        <Minus className="h-4 w-4" />
                       </button>
                       <span className="min-w-[28px] px-1 text-center text-sm font-medium text-gray-800">
                         {item.qty}
@@ -538,10 +586,10 @@ export default function Carrito() {
                           }
                         }}
                         disabled={item.qty >= item.variantStock}
-                        className="flex h-8 w-8 items-center justify-center rounded-r-md transition hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex h-9 w-9 items-center justify-center rounded-r-md border-0 p-0 text-gray-800 transition hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label="Aumentar cantidad"
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-4 w-4" />
                       </button>
                     </div>
 
@@ -993,41 +1041,36 @@ export default function Carrito() {
           </div>
 
           {/* Sección Grabado Láser (si hay mates personalizados en el carrito) */}
-          {items.some((item) => item.hasCustomization) && (
+          {slots.length > 0 && (
             <div className="mb-8 rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
               <div className="border-b pb-3">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-[#D4AF37]" />
-                  <h3 className="text-lg font-semibold text-gray-800">
-                    Diseño de grabado láser (Obligatorio)
-                  </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-[#D4AF37]" />
+                    <h3 className="text-lg font-semibold text-gray-800">Diseño del grabado</h3>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                      filledCount === slots.length
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {slots.length === 1
+                      ? filledCount === 1
+                        ? 'Diseño listo'
+                        : 'Falta el diseño'
+                      : `${filledCount} de ${slots.length} mates con diseño`}
+                  </span>
                 </div>
                 <p className="mt-1 text-xs text-gray-600">
-                  Tu carrito incluye mate con grabado personalizado. Subí tu archivo SVG o diseñalo
-                  en nuestro personalizador.
+                  {slots.length === 1
+                    ? 'Diseñalo en nuestro personalizador o subí una foto o imagen.'
+                    : `Llevás ${slots.length} mates con grabado: cada uno lleva su diseño. Diseñalos en el personalizador o subí una foto o imagen.`}
                 </p>
               </div>
 
-              <div className="mt-4 space-y-4">
-                {/* Botón destacado y grande para ir a /customize en pestaña aparte */}
-                <a
-                  href="/customize"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2.5 rounded-lg border-2 border-[#D4AF37] bg-white px-4 py-3.5 text-center font-bold text-[#254642] shadow-sm transition hover:bg-[#D4AF37] hover:text-[#254642]"
-                >
-                  <Sparkles className="h-5 w-5 text-[#D4AF37]" />
-                  <span className="text-base">¿No lo diseñaste? Diseñalo acá</span>
-                  <ExternalLink className="h-4 w-4 text-gray-500" />
-                </a>
-
-                {slots.length > 1 && (
-                  <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-                    Llevás {slots.length} mates con grabado: cargá un diseño para cada uno. Si
-                    querés el mismo diseño en todos, podés subir el mismo archivo.
-                  </p>
-                )}
-
+              <div className="mt-2 space-y-2">
                 {slots.map((slot) => (
                   <DesignSlotCard
                     key={slot.key}
@@ -1035,12 +1078,24 @@ export default function Carrito() {
                     title={
                       slots.length > 1
                         ? `Mate ${slot.position}: ${slotLabel(items, slot)}`
-                        : undefined
+                        : slotLabel(items, slot)
                     }
                     design={designs[slot.key]}
-                    onUpload={(e) => void handleUploadSvgFile(slot.key, e)}
-                    onLoadSaved={() => void handleLoadSaved(slot)}
-                    onClear={() => setSlotDesign(slot.key, null)}
+                    savedDesigns={savedDesigns}
+                    usedBy={(savedId) =>
+                      slots.find((other) => {
+                        const d = designs[other.key];
+                        return (
+                          other.key !== slot.key && d?.kind === 'saved' && d.savedId === savedId
+                        );
+                      })?.position
+                    }
+                    onUpload={(e) => handleUploadFile(slot.key, e)}
+                    onPickSaved={(design) => handlePickSaved(slot, design)}
+                    onClear={() => {
+                      clearedSlots.add(slot.key);
+                      setSlotDesign(slot.key, null);
+                    }}
                   />
                 ))}
               </div>
@@ -1107,7 +1162,31 @@ export default function Carrito() {
   );
 }
 
-type EngravingDesignPayload = Omit<SavedEngravingDesign, 'position'> & { position: number };
+type EngravingDesignPayload = OrderEngravingDesign;
+
+/**
+ * Diseño cargado en un mate: uno hecho en el personalizador (se guarda en la
+ * lista del navegador) o un archivo que eligió el cliente.
+ */
+type EngravingDesign =
+  | { kind: 'saved'; savedId: string }
+  | { kind: 'file'; file: File; fileName: string; previewImg: string };
+
+// Diseños por mate mientras la pestaña sigue abierta: así no se pierden al ir
+// al personalizador y volver (los archivos subidos no entran en localStorage).
+const slotMemory: { designs: Record<string, EngravingDesign> } = { designs: {} };
+// Mates que el cliente dejó vacíos a propósito ("Cambiar diseño"): no se les
+// vuelve a asignar un diseño solo hasta que elija uno o diseñe uno para ese mate.
+const clearedSlots = new Set<string>();
+
+function rememberSlotDesigns(designs: Record<string, EngravingDesign>): void {
+  slotMemory.designs = designs;
+}
+
+function forgetSlotDesigns(): void {
+  slotMemory.designs = {};
+  clearedSlots.clear();
+}
 
 /** Sube un diseño (con un reintento). Devuelve la URL o null si no se pudo. */
 async function uploadEngraving(file: File): Promise<string | null> {
@@ -1126,53 +1205,33 @@ async function uploadEngraving(file: File): Promise<string | null> {
   return null;
 }
 
-interface EngravingDesign {
-  /** SVG del diseño, o 'IMAGE_SCREENSHOT' si subió una imagen. */
-  content: string;
-  /** URL local para ver la imagen subida (solo si no es SVG). */
-  previewImg: string | null;
-  fileName: string;
-  /** Archivo elegido por el cliente; null si viene del personalizador. */
-  file: File | null;
-}
-
-/** Último diseño guardado por el personalizador (adjuntado o en curso). */
-async function readSavedDesign(): Promise<EngravingDesign | null> {
+/**
+ * Sube el diseño de un mate. Los del personalizador van como PNG (lo que ve
+ * el cliente, con las letras) y además como SVG para la grabadora del admin.
+ */
+async function uploadSlotDesign(
+  design: EngravingDesign,
+  slot: DesignSlot,
+  savedDesigns: SavedDesign[]
+): Promise<{ url: string; svgUrl?: string } | null> {
+  if (design.kind === 'file') {
+    const url = await uploadEngraving(design.file);
+    return url ? { url } : null;
+  }
+  const saved = savedDesigns.find((d) => d.id === design.savedId);
+  if (!saved) return null;
   try {
-    // 1. Prioridad: SVG adjuntado desde el botón "Adjuntar personalizado en el pedido"
-    const attachedSvg = localStorage.getItem(ATTACHED_SVG_STORAGE_KEY);
-    const attachedName = localStorage.getItem(ATTACHED_SVG_NAME_KEY);
-    if (attachedSvg && attachedSvg.includes('<svg')) {
-      return {
-        content: attachedSvg,
-        previewImg: null,
-        file: null,
-        fileName: attachedName || 'Diseño de grabado personalizado',
-      };
-    }
-
-    // 2. Fallback: diseño guardado en virola, cuero o mate criollo
-    const raw =
-      localStorage.getItem(DESIGN_STORAGE_KEY) ||
-      localStorage.getItem(LEATHER_STORAGE_KEY) ||
-      localStorage.getItem(CRIOLLO_STORAGE_KEY);
-    if (!raw) return null;
-    const design = JSON.parse(raw) as Parameters<typeof generateSvgFromDesign>[0];
-    if (!design.elements?.length) return null;
-    const svg = await generateSvgFromDesign(design);
-    return {
-      content: svg,
-      previewImg: null,
-      file: null,
-      fileName:
-        design.surface === 'leather'
-          ? 'Grabado en Cuero (Personalizador)'
-          : design.surface === 'criollo'
-            ? 'Grabado en Calabaza del Criollo (Personalizador)'
-            : 'Grabado en Virola (Personalizador)',
-    };
-  } catch {
-    // Storage, parse o generación con error: sin diseño guardado
+    const { png, svg } = await designToFiles(
+      { version: 1, surface: saved.surface, elements: saved.elements },
+      engravingBaseName(`grabado-mate-${slot.position}`)
+    );
+    const url = await uploadEngraving(png);
+    if (!url) return null;
+    // Si el SVG falla, el pedido igual tiene el PNG.
+    const svgUrl = await uploadEngraving(svg);
+    return svgUrl ? { url, svgUrl } : { url };
+  } catch (err) {
+    console.error('Error al armar la imagen del diseño', err);
     return null;
   }
 }
@@ -1263,101 +1322,133 @@ function DesignSlotCard({
   slot,
   title,
   design,
+  savedDesigns,
+  usedBy,
   onUpload,
-  onLoadSaved,
+  onPickSaved,
   onClear,
 }: {
   slot: DesignSlot;
-  title?: string;
+  title: string;
   design: EngravingDesign | undefined;
+  savedDesigns: SavedDesign[];
+  /** Número del otro mate que ya usa ese diseño, si hay. */
+  usedBy: (savedId: string) => number | undefined;
   onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onLoadSaved: () => void;
+  onPickSaved: (design: SavedDesign) => void;
   onClear: () => void;
 }) {
+  const saved =
+    design?.kind === 'saved' ? savedDesigns.find((d) => d.id === design.savedId) : undefined;
+  const customizeHref = `/customize?mate=${encodeURIComponent(slot.key)}&nombre=${encodeURIComponent(title)}`;
+
   return (
-    <div id={`design-slot-${slot.key}`} className="space-y-3">
-      {title && (
-        <p className="border-t pt-4 text-sm font-bold text-gray-800">
-          {title}
-          {!design && (
-            <span className="ml-2 text-xs font-medium text-red-600">Falta el diseño</span>
-          )}
-        </p>
-      )}
+    <div id={`design-slot-${slot.key}`} className="space-y-3 border-t pt-4 first:border-t-0">
+      <p className="text-sm font-bold text-gray-800">
+        {title}
+        {!design && <span className="ml-2 text-xs font-medium text-red-600">Falta el diseño</span>}
+      </p>
 
       {!design ? (
         <div className="space-y-3">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/50 p-6 text-center transition hover:border-[#D4AF37] hover:bg-amber-50/20">
-            <Upload className="mb-2 h-8 w-8 text-gray-400" />
-            <span className="text-sm font-semibold text-gray-800">Subir archivo de grabado</span>
-            <span className="mt-1 text-xs text-gray-500">
-              Hacé clic acá para seleccionar tu archivo (.svg, imagen o captura)
-            </span>
+          <Link
+            href={customizeHref}
+            className="flex w-full items-center justify-center gap-2.5 rounded-lg border-2 border-[#D4AF37] bg-white px-4 py-3 text-center font-bold text-[#254642] shadow-sm transition hover:bg-[#D4AF37]"
+          >
+            <Sparkles className="h-5 w-5 text-[#D4AF37]" />
+            <span className="text-sm sm:text-base">Diseñar el grabado de este mate</span>
+          </Link>
+
+          {savedDesigns.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-semibold text-gray-600">
+                O elegí uno de tus diseños:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {savedDesigns.map((d) => {
+                  const other = usedBy(d.id);
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => onPickSaved(d)}
+                      className="flex w-24 flex-col items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 p-2 transition hover:border-[#D4AF37] hover:bg-amber-50/40"
+                    >
+                      <DesignThumb
+                        design={{ version: 1, surface: d.surface, elements: d.elements }}
+                        className="h-16 w-16"
+                        rounded={d.surface === 'virola'}
+                      />
+                      <span className="text-center text-[11px] leading-tight font-medium text-stone-700">
+                        {savedDesignLabel(savedDesigns, d).replace(' · ', ' ')}
+                      </span>
+                      {other && (
+                        <span className="text-[10px] text-amber-700">Ya en mate {other}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50/50 px-4 py-2.5 text-center text-xs font-semibold text-gray-700 transition hover:border-[#D4AF37] hover:bg-amber-50/20">
+            <Upload className="h-4 w-4 text-gray-500" />
+            Ya tengo mi diseño: subir foto o imagen
             <input
               type="file"
-              accept=".svg,image/svg+xml,image/*"
+              accept="image/*,.svg,image/svg+xml,.heic,.heif"
               className="hidden"
               onChange={onUpload}
             />
           </label>
-
-          <button
-            type="button"
-            onClick={onLoadSaved}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-stone-200 bg-stone-50 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 active:scale-[0.99]"
-          >
-            <Sparkles className="h-4 w-4 text-[#D4AF37]" />
-            <span>Cargar mi diseño guardado del personalizador</span>
-          </button>
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50/40 p-3">
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600" />
-              <div>
-                <p className="text-sm font-bold text-gray-800">
-                  {design.fileName || 'Diseño de grabado cargado'}
-                </p>
-                <p className="text-xs text-green-700">Diseño listo para grabado láser</p>
-              </div>
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-green-200 bg-green-50/40 p-3">
+          {design.kind === 'saved' && saved ? (
+            <DesignThumb
+              design={{ version: 1, surface: saved.surface, elements: saved.elements }}
+              className="h-24 w-24"
+              rounded={saved.surface === 'virola'}
+            />
+          ) : design.kind === 'file' ? (
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={design.previewImg}
+                alt="Tu diseño"
+                className="h-full w-full object-contain p-1"
+              />
             </div>
-            <div className="flex items-center gap-2">
-              <a
-                href="/customize"
-                className="rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
-              >
-                Editar diseño
-              </a>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-sm font-bold text-gray-800">
+              <CheckCircle className="h-4 w-4 shrink-0 text-green-600" />
+              <span className="break-words">
+                {design.kind === 'file'
+                  ? design.fileName
+                  : saved
+                    ? savedDesignLabel(savedDesigns, saved)
+                    : 'Diseño del personalizador'}
+              </span>
+            </p>
+            <p className="text-xs text-green-700">Diseño listo para el grabado</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {design.kind === 'saved' && (
+                <Link
+                  href={`/customize?editar=${encodeURIComponent(design.savedId)}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Editar
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={onClear}
                 className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100"
               >
-                Cambiar archivo
+                Cambiar diseño
               </button>
-            </div>
-          </div>
-
-          {/* Visor del diseño sobre fondo neutral */}
-          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-stone-100 p-6">
-            <p className="mb-3 text-xs font-semibold tracking-wider text-gray-600 uppercase">
-              Vista previa de la virola con tu grabado:
-            </p>
-            <div className="flex h-56 w-56 items-center justify-center overflow-hidden rounded-full border-4 border-stone-300 bg-white shadow-inner [&>svg]:h-full [&>svg]:w-full">
-              {design.previewImg ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={design.previewImg}
-                  alt="Grabado"
-                  className="h-full w-full object-contain p-2"
-                />
-              ) : (
-                <div
-                  className="flex h-full w-full items-center justify-center [&>svg]:h-full [&>svg]:w-full"
-                  dangerouslySetInnerHTML={{ __html: design.content }}
-                />
-              )}
             </div>
           </div>
         </div>

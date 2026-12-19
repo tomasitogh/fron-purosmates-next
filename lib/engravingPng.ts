@@ -58,7 +58,11 @@ function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-async function svgToPng(svgText: string): Promise<Blob> {
+/**
+ * Dibuja un SVG en un PNG de alta resolución con fondo blanco. Lo usa el
+ * personalizador (al guardar o agregar al pedido) y el admin.
+ */
+export async function svgToPng(svgText: string): Promise<Blob> {
   const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
   const svg = doc.documentElement;
   if (svg.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) {
@@ -82,19 +86,25 @@ async function svgToPng(svgText: string): Promise<Blob> {
   const objectUrl = URL.createObjectURL(svgBlob);
   try {
     const img = await loadImage(objectUrl);
-    // Safari a veces dibuja el SVG antes de cargar sus tipografías: un respiro.
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (typeof img.decode === 'function') await img.decode().catch(() => undefined);
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('El navegador no permite dibujar el PNG');
-    // Fondo blanco: en la galería o en WhatsApp un PNG transparente con
-    // trazos negros se ve todo negro en modo oscuro.
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(img, 0, 0, width, height);
+    const paint = () => {
+      // Fondo blanco: en la galería o en WhatsApp un PNG transparente con
+      // trazos negros se ve todo negro en modo oscuro.
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+    };
+    // Safari a veces dibuja la primera vez sin las tipografías embebidas del
+    // SVG: se dibuja, se espera un momento y se vuelve a dibujar.
+    paint();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    paint();
     return await canvasToPng(canvas);
   } finally {
     URL.revokeObjectURL(objectUrl);

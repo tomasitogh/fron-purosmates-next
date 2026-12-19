@@ -239,7 +239,7 @@
   },
   "components/customize/CustomizeToolbar.tsx": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "components/customize/LeatherCanvas.tsx": {

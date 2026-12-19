@@ -58,7 +58,7 @@ export default function CustomizePage() {
                 3
               </span>
               <p className="text-xs text-white/90">
-                Adjuntalo directo a tu pedido o descargá la matriz SVG
+                Agregalo a tu pedido (uno por mate) o guardalo como imagen en tu celular
               </p>
             </div>
           </div>

@@ -25,7 +25,11 @@ export const ENGRAVE_COLOR = '#1a1a1a';
 /** Clave de localStorage para el autoguardado */
 export const DESIGN_STORAGE_KEY = 'virola-design';
 
-/** Clave de localStorage para el SVG adjuntado directamente al pedido */
+/**
+ * Claves viejas: antes se adjuntaba un solo SVG al pedido y cada diseño nuevo
+ * pisaba al anterior. Ahora la lista vive en lib/customize/saved-designs.ts;
+ * estas solo se usan para borrar lo que haya quedado guardado.
+ */
 export const ATTACHED_SVG_STORAGE_KEY = 'purosmates_attached_svg';
 export const ATTACHED_SVG_NAME_KEY = 'purosmates_attached_svg_name';
 
