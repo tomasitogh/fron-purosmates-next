@@ -138,3 +138,20 @@ export function toOrderItemPayload(item: ManualItemRow): {
 function toQuantity(quantity: number): number {
   return Math.max(1, Math.floor(Number.isFinite(quantity) ? quantity : 1));
 }
+
+export type ManualPaymentMethod = 'cash' | 'transfer' | 'mp';
+
+/**
+ * Estado de pago del pedido manual a partir de las dos preguntas del admin:
+ * cómo paga y si ya pagó. Antes había dos selects que repetían las formas de
+ * pago ("Pagado (Mercado Pago)" y "Mercado Pago"). El backend no distingue
+ * transferencia: un pago por transferencia se guarda como PAID_CASH, igual
+ * que cuando el admin lo marca a mano en Pedidos.
+ */
+export function manualPaymentStatus(
+  method: ManualPaymentMethod,
+  paid: boolean
+): 'PENDING' | 'PAID_CASH' | 'PAID_MP' {
+  if (!paid) return 'PENDING';
+  return method === 'mp' ? 'PAID_MP' : 'PAID_CASH';
+}

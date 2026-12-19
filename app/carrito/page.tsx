@@ -221,10 +221,21 @@ export default function Carrito() {
 
   const handleConfirmCart = () => {
     setShowCheckout(true);
-    // Scroll to checkout section
+    // Lleva al principio de "Finalizar compra". Se calcula la posición a mano
+    // (con lugar para el encabezado fijo) y se repite cuando termina de
+    // acomodarse la página: en iPhone el scroll suave a veces quedaba al final.
+    const goToCheckout = (smooth: boolean) => {
+      const section = document.getElementById('checkout-section');
+      if (!section) return;
+      const top = section.getBoundingClientRect().top + window.scrollY - 90;
+      window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+    };
+    setTimeout(() => goToCheckout(true), 100);
     setTimeout(() => {
-      document.getElementById('checkout-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
+      // Solo corrige si quedó lejos (no pelea con el dedo del cliente).
+      const top = document.getElementById('checkout-section')?.getBoundingClientRect().top;
+      if (top !== undefined && (top < 0 || top > 250)) goToCheckout(false);
+    }, 900);
   };
 
   const handleUploadFile = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -549,7 +560,7 @@ export default function Carrito() {
 
                   {/* Controles: cantidad, personalizar, eliminar */}
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <div className="flex items-center rounded-md border border-gray-200">
+                    <div className="flex items-center rounded-md border border-gray-300 bg-white">
                       <button
                         onClick={() =>
                           dispatch(
@@ -559,10 +570,10 @@ export default function Carrito() {
                             })
                           )
                         }
-                        className="flex h-8 w-8 items-center justify-center rounded-l-md transition hover:bg-gray-100 active:bg-gray-200"
+                        className="flex h-9 w-9 items-center justify-center rounded-l-md border-0 p-0 text-gray-800 transition hover:bg-gray-100 active:bg-gray-200"
                         aria-label="Disminuir cantidad"
                       >
-                        <Minus className="h-3.5 w-3.5" />
+                        <Minus className="h-4 w-4" />
                       </button>
                       <span className="min-w-[28px] px-1 text-center text-sm font-medium text-gray-800">
                         {item.qty}
@@ -575,10 +586,10 @@ export default function Carrito() {
                           }
                         }}
                         disabled={item.qty >= item.variantStock}
-                        className="flex h-8 w-8 items-center justify-center rounded-r-md transition hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex h-9 w-9 items-center justify-center rounded-r-md border-0 p-0 text-gray-800 transition hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label="Aumentar cantidad"
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-4 w-4" />
                       </button>
                     </div>
 
