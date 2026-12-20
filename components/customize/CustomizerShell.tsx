@@ -22,6 +22,7 @@ import { designSlots, variantCustomizedQty, variantTotalQty } from '@/lib/cartCu
 import { selectCartItems, setCustomizedQty } from '@/redux/cartSlice';
 import type { AppDispatch } from '@/redux/store';
 import DesignThumb from '@/components/engraving/DesignThumb';
+import { returnToCheckoutDesigns } from '@/lib/checkoutFlow';
 import PngSaveModal from '@/components/engraving/PngSaveModal';
 import {
   ATTACHED_SVG_NAME_KEY,
@@ -60,6 +61,9 @@ function loadSavedDesign(key: string): DesignElement[] {
   }
   return [];
 }
+
+/** Vuelve al carrito con el formulario de compra abierto, en los diseños. */
+const CART_CHECKOUT_URL = '/carrito';
 
 function storageKeyFor(surface: CustomizeSurface): string {
   return surface === 'virola'
@@ -346,7 +350,8 @@ export default function CustomizerShell() {
         setEditing(null);
         setElementsOf(surface, []);
         toast.success('¡Cambios guardados!');
-        router.push('/carrito');
+        returnToCheckoutDesigns();
+        router.push(CART_CHECKOUT_URL);
         return;
       }
 
@@ -359,7 +364,8 @@ export default function CustomizerShell() {
 
       if (params.forSlot) {
         toast.success('¡Diseño agregado a tu pedido!');
-        router.push('/carrito');
+        returnToCheckoutDesigns();
+        router.push(CART_CHECKOUT_URL);
         return;
       }
       setJustAdded(added);
@@ -413,7 +419,8 @@ export default function CustomizerShell() {
 
   const goToCart = () => {
     if (cartItems.length > 0) {
-      router.push('/carrito');
+      returnToCheckoutDesigns();
+      router.push(CART_CHECKOUT_URL);
     } else {
       toast('Elegí el mate que más te guste para aplicar tu diseño.', {
         icon: '🧉',

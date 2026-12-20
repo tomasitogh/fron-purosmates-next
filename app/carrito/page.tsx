@@ -34,6 +34,7 @@ import {
   type SavedDesign,
 } from '@/lib/customize/saved-designs';
 import DesignThumb from '@/components/engraving/DesignThumb';
+import { isCheckoutOpened, setCheckoutOpened, takeJumpToDesigns } from '@/lib/checkoutFlow';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -66,7 +67,9 @@ export default function Carrito() {
 
   const router = useRouter();
   const { isAuthenticated, getToken } = useAuth();
-  const [showCheckout, setShowCheckout] = useState(false);
+  // El formulario de compra queda abierto si ya se confirmó el carrito en esta
+  // visita (por ejemplo, al volver del personalizador).
+  const [showCheckout, setShowCheckout] = useState(isCheckoutOpened);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>('cash');
   const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
   const [comprobantePreview, setComprobantePreview] = useState<string | null>(null);
@@ -221,22 +224,18 @@ export default function Carrito() {
 
   const handleConfirmCart = () => {
     setShowCheckout(true);
-    // Lleva al principio de "Finalizar compra". Se calcula la posición a mano
-    // (con lugar para el encabezado fijo) y se repite cuando termina de
-    // acomodarse la página: en iPhone el scroll suave a veces quedaba al final.
-    const goToCheckout = (smooth: boolean) => {
-      const section = document.getElementById('checkout-section');
-      if (!section) return;
-      const top = section.getBoundingClientRect().top + window.scrollY - 90;
-      window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
-    };
-    setTimeout(() => goToCheckout(true), 100);
-    setTimeout(() => {
-      // Solo corrige si quedó lejos (no pelea con el dedo del cliente).
-      const top = document.getElementById('checkout-section')?.getBoundingClientRect().top;
-      if (top !== undefined && (top < 0 || top > 250)) goToCheckout(false);
-    }, 900);
+    setCheckoutOpened(true);
+    scrollToSection('checkout-section');
   };
+
+  // Al volver del personalizador: directo a los diseños, con el formulario abierto.
+  const hasItems = items.length > 0;
+  useEffect(() => {
+    if (!mounted || !hasItems || !takeJumpToDesigns()) return;
+    scrollToSection(
+      document.getElementById('engraving-section') ? 'engraving-section' : 'checkout-section'
+    );
+  }, [mounted, hasItems]);
 
   const handleUploadFile = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -461,6 +460,7 @@ export default function Carrito() {
         // El pedido ya tiene sus diseños: el próximo empieza de cero.
         clearSavedDesigns();
         forgetSlotDesigns();
+        setCheckoutOpened(false);
       } else {
         toast.error('Error al crear la orden');
       }
@@ -1042,7 +1042,10 @@ export default function Carrito() {
 
           {/* Sección Grabado Láser (si hay mates personalizados en el carrito) */}
           {slots.length > 0 && (
-            <div className="mb-8 rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
+            <div
+              id="engraving-section"
+              className="mb-8 scroll-mt-24 rounded-xl border border-gray-200 bg-white p-5 shadow-xs"
+            >
               <div className="border-b pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -1174,6 +1177,26 @@ type EngravingDesign =
 
 // Diseños por mate mientras la pestaña sigue abierta: así no se pierden al ir
 // al personalizador y volver (los archivos subidos no entran en localStorage).
+/**
+ * Lleva a una sección dejando lugar para el encabezado fijo. Se repite cuando
+ * la página termina de acomodarse: en iPhone el scroll suave a veces quedaba
+ * corto o al final. La corrección solo actúa si quedó lejos, para no pelear
+ * con el dedo del cliente.
+ */
+function scrollToSection(id: string): void {
+  const go = (smooth: boolean) => {
+    const section = document.getElementById(id);
+    if (!section) return;
+    const top = section.getBoundingClientRect().top + window.scrollY - 90;
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+  };
+  setTimeout(() => go(true), 100);
+  setTimeout(() => {
+    const top = document.getElementById(id)?.getBoundingClientRect().top;
+    if (top !== undefined && (top < 0 || top > 250)) go(false);
+  }, 900);
+}
+
 const slotMemory: { designs: Record<string, EngravingDesign> } = { designs: {} };
 // Mates que el cliente dejó vacíos a propósito ("Cambiar diseño"): no se les
 // vuelve a asignar un diseño solo hasta que elija uno o diseñe uno para ese mate.
