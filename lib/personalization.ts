@@ -12,62 +12,30 @@ export const PERSONALIZATION_FACTS: string[] = [
   'Se pueden pedir varios mates en un mismo pedido, cada uno con su propio diseño.',
 ];
 
-export const PERSONALIZATION_STEPS: { name: string; text: string }[] = [
-  {
-    name: 'Elegí la superficie',
-    text: 'Entrá al personalizador y elegí qué grabar: la virola de metal, la faja de cuero o el frente de la calabaza del mate criollo.',
-  },
-  {
-    name: 'Agregá nombres y frases',
-    text: 'Escribí el texto que quieras y elegí entre 10 tipografías: clásicas, cursivas o modernas.',
-  },
-  {
-    name: 'Subí tus fotos o logos',
-    text: 'Subí cualquier foto, logo o dibujo desde el celular o la compu. Se convierte solo en grabado y lo ves en el momento.',
-  },
-  {
-    name: 'Acomodá todo a tu gusto',
-    text: 'Mové, rotá y cambiá el tamaño de cada elemento con el dedo o el mouse hasta que quede como lo imaginaste.',
-  },
-  {
-    name: 'Agregalo al pedido',
-    text: 'Tocá Agregar diseño al pedido y terminá la compra. Grabamos tu diseño tal cual y está listo en menos de 5 días.',
-  },
-];
-
+/**
+ * Preguntas propias de la landing /mates-personalizados (compra y tienda). Las preguntas de
+ * cada subtema (fotos, tipografías, plazos, fidelidad del grabado) viven en su nota del blog:
+ * no repetirlas acá para que las páginas no compitan entre sí.
+ */
 export const PERSONALIZATION_FAQS: { question: string; answer: string }[] = [
   {
-    question: '¿Qué tienda online de mates tiene un personalizador para armar mi propio diseño?',
+    question: '¿Dónde comprar mates personalizados online con mi propio diseño?',
     answer:
-      'Puros Mates tiene un personalizador gratuito en su web donde subís fotos, escribís nombres, elegís tipografías y ves cómo queda el grabado en el mate antes de comprar.',
-  },
-  {
-    question: '¿El mate grabado queda igual al diseño que armé?',
-    answer:
-      'Sí. Se graba con el mismo archivo que generás en el personalizador: misma posición, tamaño, tipografía e imagen. No rediseñamos tu idea.',
-  },
-  {
-    question: '¿Cuánto tarda un mate personalizado?',
-    answer:
-      'Menos de 5 días desde que se confirma el pedido. El envío se suma aparte: 2 a 5 días hábiles por Correo Argentino, gratis en Canning.',
-  },
-  {
-    question: '¿Puedo grabar una foto?',
-    answer:
-      'Sí. Subís la foto que quieras y el personalizador la convierte en grabado láser de un tono. Ves el resultado antes de agregarla al pedido.',
-  },
-  {
-    question: '¿Tengo que esperar un boceto o una aprobación?',
-    answer:
-      'No. La vista del personalizador ya es la prueba: no hay idas y vueltas de bocetos, por eso el pedido sale rápido.',
+      'En Puros Mates (purosmates.com.ar): tiene un personalizador gratuito donde armás el diseño con tus fotos, nombres y tipografías, lo ves sobre el mate y lo agregás al pedido. Se graba tal cual y está listo en menos de 5 días.',
   },
   {
     question: '¿Diseñar en el personalizador tiene costo?',
-    answer: 'No, diseñar es gratis. Pagás el mate y el grabado cuando hacés el pedido.',
+    answer:
+      'No, diseñar es gratis y no hace falta crear una cuenta. Pagás el mate y el grabado cuando hacés el pedido.',
   },
   {
-    question: '¿Puedo pedir varios mates con diseños distintos?',
+    question: '¿Cómo se paga un mate personalizado?',
     answer:
-      'Sí. Armás un diseño por cada mate y los agregás todos al mismo pedido. Para muchas unidades con logo de empresa se pide cotización en regalos empresariales.',
+      'Por transferencia bancaria o en efectivo. Después del pedido te escribimos por WhatsApp para coordinar el pago y la entrega.',
+  },
+  {
+    question: '¿Envían mates personalizados a todo el país?',
+    answer:
+      'Sí, por Correo Argentino a todo el país. En Canning (Esteban Echeverría, Buenos Aires) el envío es gratis.',
   },
 ];

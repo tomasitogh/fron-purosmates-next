@@ -369,11 +369,6 @@
       "count": 5
     }
   },
-  "tests/blog-content.test.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
   "tests/checkout-and-expenses.test.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 11

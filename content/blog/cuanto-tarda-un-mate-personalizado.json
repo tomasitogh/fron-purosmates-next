@@ -1,57 +1,63 @@
 {
   "slug": "cuanto-tarda-un-mate-personalizado",
   "title": "¿Cuánto tarda un mate personalizado en estar listo?",
-  "description": "Un mate personalizado en Puros Mates está listo en menos de 5 días: no hay bocetos ni aprobaciones porque el diseño lo armás vos. Plazos de envío incluidos.",
+  "description": "Un mate personalizado en Puros Mates está listo en menos de 5 días desde que confirmás el pedido. Cómo se calcula el plazo y cuánto suma el envío.",
   "category": "Personalización",
-  "answer": "En Puros Mates un mate personalizado está listo en menos de 5 días desde que confirmás el pedido. Es rápido porque no hay idas y vueltas de bocetos: el diseño lo armás vos en el personalizador y ese mismo archivo va directo al grabado. Después se suma el envío (2 a 5 días hábiles por Correo Argentino, gratis en Canning).",
+  "answer": "En Puros Mates un mate personalizado está listo en menos de 5 días desde que se confirma el pedido. Después se suma el envío: por Correo Argentino tarda entre 2 y 5 días hábiles según la zona, y en Canning la entrega es gratis y se coordina por WhatsApp.",
   "sections": [
     {
-      "heading": "Por qué en otros lados tarda más",
+      "heading": "Cómo se cuenta el plazo",
+      "list": [
+        "Armás el diseño y hacés el pedido: unos minutos.",
+        "Te escribimos por WhatsApp para confirmar el pago.",
+        "Grabamos y preparamos el mate: menos de 5 días.",
+        "Lo despachamos o coordinamos la entrega."
+      ],
+      "paragraphs": ["El reloj empieza cuando el pedido queda confirmado y pago."]
+    },
+    {
+      "heading": "Por qué es rápido",
       "paragraphs": [
-        "En la personalización tradicional el tiempo no se va en grabar, sino en coordinar: mandar la idea, esperar un boceto, pedir cambios, esperar otro boceto y aprobar. Cada vuelta suma un día o más, y con fechas como cumpleaños o fin de año eso puede hacer que el regalo no llegue."
+        "En la personalización tradicional lo que demora no es el grabado sino la coordinación del diseño. Acá ese paso no existe porque el archivo lo armás vos y llega listo para el láser; la diferencia entre los dos métodos está en [personalizador online o pedir el diseño por WhatsApp](/blog/personalizador-online-o-pedir-el-diseno-por-whatsapp).",
+        "Para arrancar ya, seguí el [paso a paso del personalizador](/blog/como-disenar-un-mate-personalizado-online-paso-a-paso) y elegí tu mate en la [tienda](/shop). Si son varios, mirá [varios mates en un mismo pedido](/blog/varios-mates-personalizados-en-un-mismo-pedido)."
       ]
     },
     {
-      "heading": "Cómo lo hacemos más rápido",
+      "heading": "Envío y seguimiento",
       "paragraphs": [
-        "El paso más lento lo resolvés vos en minutos: armás el diseño en el [personalizador](/customize), lo ves sobre el mate y lo agregás al pedido. Como el archivo ya está listo para el láser, apenas se confirma la compra pasa a producción."
-      ],
-      "list": [
-        "Armás el diseño y hacés el pedido (unos minutos).",
-        "Confirmamos el pago por WhatsApp.",
-        "Grabamos tu diseño tal cual y preparamos el mate: menos de 5 días.",
-        "Lo enviamos o coordinamos la entrega."
+        "Enviamos a todo el país por Correo Argentino; con el número de seguimiento podés ver dónde está el paquete en la [web de Correo Argentino](https://www.correoargentino.com.ar/seguimiento-de-envios). Costos y zonas en las [preguntas frecuentes](/nosotros#faq)."
       ]
     },
     {
       "heading": "Si tenés una fecha encima",
       "paragraphs": [
-        "Para regalos con fecha fija, hacé el pedido con algo de margen para el envío según tu zona. Si es urgente, escribinos por WhatsApp al 11 3054 8207 apenas lo confirmes y te decimos cuándo puede estar en tus manos. Ideas para las fiestas en [qué mate regalar en Navidad o fin de año](/blog/que-mate-regalar-en-navidad-o-fin-de-ano)."
+        "Para un cumpleaños o las fiestas, sumá el plazo de producción y el de envío y dejá un día de margen. Si es urgente, escribinos al 11 3054 8207 apenas confirmes y te decimos cuándo puede llegar. Ideas para regalar a tiempo en [qué mate regalar en Navidad o fin de año](/blog/que-mate-regalar-en-navidad-o-fin-de-ano).",
+        "Los pedidos de muchas unidades con logo de empresa tienen otro plazo: se cotizan en [regalos empresariales](/regalos-empresariales)."
       ]
     }
   ],
   "faqs": [
     {
-      "question": "¿Cuánto tarda un mate grabado en Puros Mates?",
-      "answer": "Menos de 5 días desde que se confirma el pedido, más el tiempo de envío según la zona."
+      "question": "¿Cuántos días tarda un mate grabado en Puros Mates?",
+      "answer": "Menos de 5 días desde que se confirma el pedido, más el envío según la zona."
     },
     {
-      "question": "¿Por qué es tan rápido?",
-      "answer": "Porque no hay bocetos ni aprobaciones: el diseño lo armás vos en el personalizador y ese archivo se graba directamente."
+      "question": "¿Cuánto tarda el envío de un mate a otra provincia?",
+      "answer": "Por Correo Argentino tarda entre 2 y 5 días hábiles según la zona."
     },
     {
-      "question": "¿Cuánto tarda el envío?",
-      "answer": "Por Correo Argentino tarda entre 2 y 5 días hábiles según la zona. En Canning el envío es gratis y se coordina por WhatsApp."
+      "question": "¿Se puede pedir un mate personalizado urgente?",
+      "answer": "Escribinos por WhatsApp al 11 3054 8207 apenas confirmes el pedido y te decimos la fecha más próxima posible."
     },
     {
       "question": "¿Los pedidos empresariales tienen el mismo plazo?",
-      "answer": "Los pedidos grandes para empresas se cotizan aparte y tienen su propio plazo de producción; consultalo en la página de regalos empresariales."
+      "answer": "No. Los pedidos grandes con logo se cotizan aparte y tienen su propio plazo de producción."
     }
   ],
   "related": [
-    "donde-comprar-mates-personalizados-online",
-    "como-disenar-un-mate-personalizado-online-paso-a-paso",
-    "que-mate-regalar-en-navidad-o-fin-de-ano"
+    "personalizador-online-o-pedir-el-diseno-por-whatsapp",
+    "que-mate-regalar-en-navidad-o-fin-de-ano",
+    "como-regalar-un-mate-personalizado"
   ],
   "cta": {
     "label": "Diseñá tu mate en el personalizador",

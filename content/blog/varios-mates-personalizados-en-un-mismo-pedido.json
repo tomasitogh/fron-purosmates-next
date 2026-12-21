@@ -1,53 +1,53 @@
 {
   "slug": "varios-mates-personalizados-en-un-mismo-pedido",
   "title": "¿Se pueden pedir varios mates personalizados con diseños distintos?",
-  "description": "Sí: en Puros Mates podés pedir varios mates en un solo pedido, cada uno con su propio diseño. Ideal para familias, cumpleaños, equipos y despedidas.",
+  "description": "Sí: podés pedir varios mates en un solo pedido, cada uno con su propio diseño. Cómo hacerlo para una familia, una promo o un grupo de amigos.",
   "category": "Personalización",
-  "answer": "Sí. En el personalizador de Puros Mates podés armar un diseño distinto para cada mate y agregarlos todos al mismo pedido: uno con cada nombre, una foto diferente o una tipografía distinta. Cada diseño se graba tal cual lo armaste y el pedido está listo en menos de 5 días.",
+  "answer": "Sí. En el personalizador de Puros Mates podés armar un diseño distinto para cada mate y agregarlos todos al mismo pedido: uno con cada nombre, una foto diferente o una letra distinta. No hay mínimo: podés pedir dos, cinco o diez mates, cada uno único.",
   "sections": [
     {
       "heading": "Cómo se hace",
       "list": [
         "Armá el primer diseño en el [personalizador](/customize) y tocá Agregar diseño al pedido.",
-        "Empezá el siguiente: los diseños anteriores no se borran.",
-        "Repetí con cada mate. Podés volver a editar cualquiera antes de confirmar.",
-        "En el carrito ves todos los diseños y terminás la compra de una vez."
+        "Empezá el siguiente: los anteriores quedan guardados y no se borran.",
+        "Repetí con cada mate. Antes de confirmar podés volver a abrir y editar cualquiera.",
+        "Elegí los mates en la [tienda](/shop): en el carrito, a cada mate grabado le toca uno de tus diseños."
       ],
+      "paragraphs": ["Cada diseño corresponde a un mate."]
+    },
+    {
+      "heading": "Para qué grupos sirve",
       "paragraphs": [
-        "Cada diseño corresponde a un mate, así que podés personalizar cada uno a tu gusto."
+        "Mates con el nombre de cada integrante de la familia, uno por amigo de la promo con su apodo, para los padrinos de un casamiento o para un equipo de fútbol con el escudo y el número de cada jugador. Para textos, mirá [ideas de nombres para grabar](/blog/mate-personalizado-con-nombre-ideas)."
       ]
     },
     {
-      "heading": "Ideas para pedidos de varios mates",
+      "heading": "Cuándo conviene pedir cotización",
       "paragraphs": [
-        "Mates con el nombre de cada integrante de la familia, uno para cada amigo de la promo con su apodo, para el equipo de trabajo, para una despedida o para los padrinos de un casamiento. Para despedidas mirá [qué regalar en una despedida o jubilación de un compañero](/blog/que-regalar-en-una-despedida-o-jubilacion-de-un-companero)."
-      ]
-    },
-    {
-      "heading": "Pedidos grandes con logo",
-      "paragraphs": [
-        "Si son muchas unidades con el logo de una empresa, conviene pedir cotización en [regalos empresariales](/regalos-empresariales), donde coordinamos cantidades y plazos especiales. Más info en [regalos empresariales con mates personalizados](/blog/regalos-empresariales-con-mates-personalizados)."
+        "Si son muchas unidades iguales con el logo de una empresa, conviene el canal corporativo: en [regalos empresariales](/regalos-empresariales) coordinamos cantidades, modelos y plazos. Cómo se arma un proyecto así está en [regalos empresariales con mates personalizados](/blog/regalos-empresariales-con-mates-personalizados).",
+        "Para un pedido de varios mates, tené en cuenta el plazo explicado en [cuánto tarda un mate personalizado](/blog/cuanto-tarda-un-mate-personalizado).",
+        "Todo lo que se puede personalizar está en [mates personalizados](/mates-personalizados)."
       ]
     }
   ],
   "faqs": [
     {
-      "question": "¿Puedo poner un nombre distinto en cada mate?",
+      "question": "¿Puedo poner un nombre distinto en cada mate del pedido?",
       "answer": "Sí. Armás un diseño por mate y los agregás todos al mismo pedido."
     },
     {
       "question": "¿Se borran los diseños anteriores cuando armo uno nuevo?",
-      "answer": "No. Los diseños que ya agregaste quedan guardados en el pedido y podés editarlos antes de confirmar."
+      "answer": "No. Quedan guardados y podés editarlos antes de confirmar la compra."
     },
     {
-      "question": "¿Hay un mínimo de unidades?",
-      "answer": "No, podés pedir desde un solo mate personalizado. Para muchas unidades con logo de empresa se cotiza aparte."
+      "question": "¿Hay un mínimo de mates para pedir personalizados?",
+      "answer": "No, podés pedir desde uno. Para muchas unidades con logo de empresa se pide cotización aparte."
     }
   ],
   "related": [
-    "como-disenar-un-mate-personalizado-online-paso-a-paso",
+    "mate-personalizado-con-nombre-ideas",
     "regalos-empresariales-con-mates-personalizados",
-    "mate-personalizado-con-nombre-ideas"
+    "como-disenar-un-mate-personalizado-online-paso-a-paso"
   ],
   "cta": {
     "label": "Diseñá tu mate en el personalizador",

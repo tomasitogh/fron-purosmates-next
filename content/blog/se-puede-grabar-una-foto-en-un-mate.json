@@ -1,64 +1,73 @@
 {
   "slug": "se-puede-grabar-una-foto-en-un-mate",
   "title": "¿Se puede grabar una foto en un mate?",
-  "description": "Sí, se puede grabar una foto en un mate. Cómo se convierte la imagen en grabado láser, qué fotos quedan mejor y cómo subirla vos mismo en el personalizador.",
+  "description": "Sí, se puede grabar una foto en un mate. Cómo se convierte la imagen en grabado láser, qué fotos quedan mejor y qué formatos podés subir.",
   "category": "Personalización",
-  "answer": "Sí, se puede grabar una foto en un mate. En el personalizador de Puros Mates subís la imagen desde el celular o la compu, se convierte automáticamente en un grabado de líneas y relleno apto para láser, y ves en el momento cómo va a quedar sobre la virola, el cuero o la calabaza. Lo que ves en pantalla es lo que se graba.",
+  "answer": "Sí, se puede grabar una foto en un mate. En el personalizador de Puros Mates subís la imagen desde el celular o la compu, se convierte automáticamente en un dibujo de un solo tono apto para láser y ves en el momento cómo queda sobre el mate. Rinden mejor las fotos con buen contraste y fondo simple.",
   "sections": [
     {
       "heading": "Cómo se pasa una foto a grabado",
       "paragraphs": [
-        "El láser no imprime colores: marca o no marca. Por eso la foto se transforma en una imagen de un solo tono, con las zonas oscuras grabadas y las claras sin grabar. El personalizador hace esa conversión solo y te muestra el resultado antes de agregarlo al pedido, para que no haya sorpresas.",
-        "Acepta fotos PNG, JPG, WebP, AVIF y también las fotos HEIC que saca el iPhone."
+        "El [grabado láser](https://es.wikipedia.org/wiki/Grabado_l%C3%A1ser) no imprime colores: marca o no marca la superficie. Por eso la foto se transforma en una imagen de un solo tono, donde las zonas oscuras se graban y las claras quedan sin grabar.",
+        "El personalizador hace esa conversión solo: pasa la foto a escala de grises, ajusta el contraste y la traza como un [gráfico vectorial](https://es.wikipedia.org/wiki/Gr%C3%A1fico_vectorial), que es el formato que entiende la máquina. El resultado aparece en pantalla antes de que lo agregues al pedido."
       ]
     },
     {
       "heading": "Qué fotos quedan mejor",
       "paragraphs": [
-        "Como el grabado trabaja con contraste, algunas imágenes funcionan mejor que otras."
+        "Como el grabado trabaja con contraste y no con colores, conviene elegir bien la imagen.",
+        "Probá con varias en el [personalizador](/customize): la vista previa ya es el resultado final, como explicamos en [¿el mate grabado queda igual al diseño?](/blog/el-mate-grabado-queda-igual-al-diseno)."
       ],
       "list": [
-        "Retratos con buena luz y el fondo liso o poco cargado.",
-        "Siluetas de mascotas, personas o paisajes con formas marcadas.",
+        "Retratos con buena luz y fondo liso.",
+        "Mascotas de frente, con el contorno bien marcado.",
         "Logos, escudos de clubes y dibujos en blanco y negro.",
-        "Dibujos hechos a mano por chicos, escaneados o fotografiados de frente."
+        "Dibujos hechos a mano por chicos, fotografiados de frente y con buena luz."
       ],
       "bullets": true
     },
     {
-      "heading": "Dónde grabarla",
+      "heading": "Qué fotos conviene evitar",
+      "list": [
+        "Fotos grupales con muchas caras chiquitas.",
+        "Imágenes oscuras, movidas o con contraluz.",
+        "Paisajes con mucho detalle fino, que se pierde al pasar a un solo tono."
+      ],
+      "bullets": true,
       "paragraphs": [
-        "La faja de cuero y el frente de la calabaza del mate criollo tienen más superficie, así que son ideales para fotos con detalle. En la virola, que es un anillo angosto, rinden mejor los logos y las siluetas simples. Ver [¿se puede grabar el cuero o la calabaza de un mate?](/blog/se-puede-grabar-el-cuero-o-la-calabaza-de-un-mate)."
+        "Si la vista previa no te convence, borrá la imagen y probá con otra: no hay límite de intentos."
       ]
     },
     {
-      "heading": "Vos decidís cómo queda",
+      "heading": "Formatos y tamaño",
       "paragraphs": [
-        "Podés subir la foto que quieras, moverla, rotarla, agrandarla y combinarla con un nombre o una fecha. Si no te convence, la borrás y probás con otra: no hay que esperar que nadie te mande una prueba. Cuando te gusta, la agregás al pedido y se graba igual."
+        "Podés subir PNG, JPG, WebP, AVIF y también las fotos HEIC que saca el iPhone por defecto. La imagen se achica sola a un tamaño de trabajo, así que no hace falta editarla antes.",
+        "Una foto suele lucir más en el cuero o la calabaza, que tienen más superficie que la virola: compará en [qué partes de un mate se pueden grabar](/blog/que-partes-de-un-mate-se-pueden-grabar). Para sumarle un nombre o una fecha, seguí el [paso a paso del personalizador](/blog/como-disenar-un-mate-personalizado-online-paso-a-paso).",
+        "Una foto con el nombre de la mascota o la fecha del día que la retrataste es de los regalos más emotivos: más ideas en [cómo regalar un mate personalizado](/blog/como-regalar-un-mate-personalizado) y en [mates personalizados](/mates-personalizados)."
       ]
     }
   ],
   "faqs": [
     {
       "question": "¿Se puede grabar la foto de una mascota en un mate?",
-      "answer": "Sí. Las fotos de mascotas con buena luz y fondo simple quedan muy bien, sobre todo en el cuero o en la calabaza."
+      "answer": "Sí. Las fotos de mascotas de frente, con buena luz y fondo simple, quedan muy bien, sobre todo en cuero o calabaza."
     },
     {
       "question": "¿La foto se graba a color?",
-      "answer": "No. El grabado láser es de un solo tono: la foto se convierte en zonas grabadas y sin grabar, y el personalizador te muestra cómo queda antes de pedir."
+      "answer": "No. El grabado láser es de un solo tono: la foto se convierte en zonas grabadas y sin grabar, y el personalizador te muestra el resultado antes de pedir."
     },
     {
-      "question": "¿Puedo subir una foto desde el iPhone?",
-      "answer": "Sí, el personalizador acepta fotos HEIC del iPhone además de PNG, JPG, WebP y AVIF."
+      "question": "¿Puedo subir una foto HEIC del iPhone?",
+      "answer": "Sí. Además de HEIC acepta PNG, JPG, WebP y AVIF."
     },
     {
-      "question": "¿Puedo combinar una foto con un nombre?",
-      "answer": "Sí. Podés agregar la foto y uno o varios textos con la tipografía que elijas en el mismo diseño."
+      "question": "¿Se puede grabar un logo en vez de una foto?",
+      "answer": "Sí. Los logos y escudos en blanco y negro son las imágenes que mejor se graban."
     }
   ],
   "related": [
+    "que-partes-de-un-mate-se-pueden-grabar",
     "como-disenar-un-mate-personalizado-online-paso-a-paso",
-    "se-puede-grabar-el-cuero-o-la-calabaza-de-un-mate",
     "el-mate-grabado-queda-igual-al-diseno"
   ],
   "cta": {

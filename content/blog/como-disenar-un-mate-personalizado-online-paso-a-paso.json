@@ -1,65 +1,64 @@
 {
   "slug": "como-disenar-un-mate-personalizado-online-paso-a-paso",
   "title": "¿Cómo diseñar un mate personalizado online? Paso a paso",
-  "description": "Paso a paso para diseñar tu mate personalizado online: elegí superficie, agregá nombres, fotos y tipografías, acomodalo y agregalo al pedido en minutos.",
+  "description": "Paso a paso para usar el personalizador de mates online: elegir superficie, sumar texto, foto y figuras, acomodarlas y agregar el diseño al pedido.",
   "category": "Personalización",
-  "answer": "Para diseñar un mate personalizado online entrá al personalizador de Puros Mates, elegí qué superficie grabar (virola, cuero o calabaza), agregá textos con la tipografía que quieras, subí fotos o logos, acomodá todo moviendo, rotando y achicando cada elemento, y tocá Agregar diseño al pedido. Lleva unos minutos y no hace falta saber de diseño.",
+  "answer": "Para diseñar un mate personalizado online entrá al personalizador de Puros Mates, elegí la superficie, agregá textos, fotos o figuras, acomodalos moviendo, rotando y cambiando el tamaño, y tocá Agregar diseño al pedido. Se hace desde el celular en unos minutos y no hace falta saber de diseño.",
   "sections": [
     {
-      "heading": "Paso a paso",
-      "paragraphs": ["Todo se hace desde el celular o la computadora, sin descargar nada."],
+      "heading": "Los 7 pasos",
+      "paragraphs": [
+        "Todo pasa en el navegador, sin descargar nada ni crear una cuenta para diseñar."
+      ],
       "list": [
         "Entrá al [personalizador](/customize).",
-        "Elegí la superficie: la virola de metal (el anillo de la boca), la faja de cuero o el frente de la calabaza del mate criollo.",
-        "Tocá Agregar texto y escribí el nombre, la fecha o la frase. Elegí una de las 10 tipografías; en la virola el texto sigue la curva del anillo.",
-        "Si querés una imagen, tocá Imagen y subí una foto, un logo o un dibujo (PNG, JPG, WebP o HEIC del iPhone). Se convierte sola en un grabado listo para el láser.",
-        "Sumá figuras decorativas si te gustan: corazones, estrellas y otros detalles.",
-        "Mové, rotá y cambiá el tamaño de cada elemento hasta que quede como lo imaginaste.",
-        "Tocá Agregar diseño al pedido y terminá la compra. Si vas a pedir varios mates, podés agregar un diseño distinto para cada uno."
+        "Elegí la superficie a grabar: virola, cuero o calabaza. Si no sabés cuál conviene, mirá [qué partes de un mate se pueden grabar](/blog/que-partes-de-un-mate-se-pueden-grabar).",
+        "Tocá Agregar texto y escribí lo que quieras. Si te falta inspiración, hay ideas en [mate personalizado con nombre](/blog/mate-personalizado-con-nombre-ideas).",
+        "Elegí la letra para cada texto; las opciones y cuándo usar cada una están en [tipografías para grabar un mate](/blog/tipografias-para-grabar-un-mate).",
+        "Si querés una imagen, tocá Imagen y subila desde la galería. Qué fotos funcionan mejor está en [¿se puede grabar una foto en un mate?](/blog/se-puede-grabar-una-foto-en-un-mate).",
+        "Acomodá cada elemento: arrastralo, giralo o cambiale el tamaño con dos dedos o con el mouse. En la virola, el texto se desliza alrededor del anillo.",
+        "Tocá Agregar diseño al pedido, elegí tu mate en la [tienda](/shop) si todavía no lo hiciste y terminá la compra."
       ]
     },
     {
-      "heading": "Consejos para que quede mejor",
+      "heading": "Atajos que conviene conocer",
       "paragraphs": [
-        "En la virola el espacio es angosto: una o dos palabras se leen mejor que una frase larga. En el cuero y en la calabaza hay más lugar para combinar una imagen con un nombre.",
-        "Para fotos, elegí imágenes con buen contraste y un fondo simple: la conversión a grabado resalta mejor las siluetas y los rasgos marcados. Más ideas en [¿se puede grabar una foto en un mate?](/blog/se-puede-grabar-una-foto-en-un-mate)."
+        "Tocar un elemento lo selecciona y muestra sus opciones; el botón de tacho lo borra. Con Invertir texto podés dar vuelta la lectura de un texto curvo para que se lea derecho desde abajo del anillo.",
+        "El diseño se guarda solo en tu navegador mientras trabajás: podés cerrar la pestaña y retomarlo después. También podés guardarlo como imagen en el celular para mostrárselo a alguien antes de pedir.",
+        "Si querés saber más del grabado en sí, la técnica está explicada en [grabado láser](https://es.wikipedia.org/wiki/Grabado_l%C3%A1ser)."
       ]
     },
     {
-      "heading": "Tu diseño se guarda solo",
+      "heading": "Antes de agregarlo al pedido",
       "paragraphs": [
-        "El personalizador guarda el diseño en tu navegador mientras lo armás, así que podés cerrar y volver más tarde sin perder nada. También podés guardarlo como imagen en el celular para mostrárselo a alguien antes de comprar."
-      ]
-    },
-    {
-      "heading": "Qué pasa después",
-      "paragraphs": [
-        "El diseño que armaste viaja con el pedido y se graba tal cual: misma posición, mismo tamaño, misma tipografía. Nosotros no lo rehacemos. En menos de 5 días el mate está listo para enviar."
+        "Revisá ortografía, fechas y que nada quede cortado en el borde. Ese archivo es el que se graba, como explicamos en [¿el mate grabado queda igual al diseño?](/blog/el-mate-grabado-queda-igual-al-diseno). Si pedís más de un mate, cada uno lleva su propio diseño: está explicado en [varios mates personalizados en un mismo pedido](/blog/varios-mates-personalizados-en-un-mismo-pedido).",
+        "Para ver todo lo que ofrecemos en personalización, entrá a [mates personalizados](/mates-personalizados)."
       ]
     }
   ],
   "faqs": [
     {
-      "question": "¿Necesito saber de diseño para usar el personalizador?",
-      "answer": "No. Es como editar una historia en el celular: escribís, elegís letra, subís una foto y la acomodás con el dedo."
+      "question": "¿Necesito saber de diseño para usar el personalizador de mates?",
+      "answer": "No. Es parecido a editar una historia en el celular: escribís, elegís letra, subís una foto y la acomodás con el dedo."
     },
     {
-      "question": "¿Funciona desde el celular?",
-      "answer": "Sí, está pensado para usarse en el celular con gestos táctiles, y también funciona en computadora."
+      "question": "¿El personalizador funciona desde el celular?",
+      "answer": "Sí, está pensado para el celular con gestos táctiles, y también funciona en computadora."
     },
     {
-      "question": "¿Puedo pedir varios mates con diseños distintos?",
-      "answer": "Sí. Podés agregar un diseño distinto por cada mate en el mismo pedido."
+      "question": "¿Se pierde el diseño si cierro la página?",
+      "answer": "No. Se guarda automáticamente en tu navegador y lo encontrás al volver a entrar desde el mismo dispositivo."
     },
     {
-      "question": "¿Puedo cambiar el diseño después de agregarlo al pedido?",
-      "answer": "Sí, mientras no hayas confirmado la compra podés volver a editarlo y guardar los cambios."
+      "question": "¿Puedo editar el diseño después de agregarlo al pedido?",
+      "answer": "Sí, mientras no hayas confirmado la compra podés volver a abrirlo, cambiarlo y guardar los cambios."
     }
   ],
   "related": [
-    "donde-comprar-mates-personalizados-online",
+    "que-partes-de-un-mate-se-pueden-grabar",
     "tipografias-para-grabar-un-mate",
-    "se-puede-grabar-una-foto-en-un-mate"
+    "se-puede-grabar-una-foto-en-un-mate",
+    "el-mate-grabado-queda-igual-al-diseno"
   ],
   "cta": {
     "label": "Diseñá tu mate en el personalizador",

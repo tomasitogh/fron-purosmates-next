@@ -2,17 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import JsonLd from '@/components/blog/JsonLd';
 import { getAllPosts } from '@/lib/blog';
-import {
-  PERSONALIZATION_FACTS,
-  PERSONALIZATION_FAQS,
-  PERSONALIZATION_STEPS,
-} from '@/lib/personalization';
+import { PERSONALIZATION_FACTS, PERSONALIZATION_FAQS } from '@/lib/personalization';
 import { getBaseUrl } from '@/lib/site';
 
 const baseUrl = getBaseUrl();
 const url = `${baseUrl}/mates-personalizados`;
 
-const TITLE = 'Mates personalizados online: diseñalo vos, listo en menos de 5 días';
+const TITLE = 'Mates personalizados online con tu propio diseño';
 const DESCRIPTION =
   'Diseñá tu mate personalizado online con tus fotos, nombres y tipografías. Lo que ves es lo que se graba, sin bocetos ni vueltas. Listo en menos de 5 días.';
 
@@ -39,31 +35,59 @@ export const metadata: Metadata = {
   },
 };
 
-const COMPARISON: { aspect: string; us: string; them: string }[] = [
+/**
+ * Página pilar: resume cada subtema en una línea y enlaza a la nota que lo trata a fondo.
+ * No desarrollar acá lo que ya tiene su nota (pasos, fotos, letras, plazos, fidelidad):
+ * así cada URL apunta a una búsqueda distinta y no compiten entre sí.
+ */
+const TOPICS: { heading: string; text: string; href: string; cta: string }[] = [
   {
-    aspect: 'Quién arma el diseño',
-    us: 'Vos, en el personalizador',
-    them: 'El vendedor, según lo que le describís',
+    heading: 'Cómo se diseña',
+    text: 'Elegís la superficie, sumás textos, fotos y figuras, los acomodás con el dedo y lo agregás al pedido. Unos minutos, desde el celular.',
+    href: '/blog/como-disenar-un-mate-personalizado-online-paso-a-paso',
+    cta: 'Ver el paso a paso',
   },
   {
-    aspect: 'Vista previa',
-    us: 'Ves el mate con tu grabado antes de pagar',
-    them: 'Esperás un boceto por mensaje',
+    heading: 'Dónde se graba',
+    text: 'En la virola de metal, en la faja de cuero o en el frente de la calabaza del mate criollo. Cada superficie tiene su espacio y su estilo.',
+    href: '/blog/que-partes-de-un-mate-se-pueden-grabar',
+    cta: 'Comparar superficies',
   },
   {
-    aspect: 'Cambios',
-    us: 'Los hacés vos, al instante y las veces que quieras',
-    them: 'Cada corrección es otra vuelta de mensajes',
+    heading: 'Tus fotos',
+    text: 'Subís cualquier foto, logo o dibujo y se convierte solo en grabado láser. Lo ves antes de pedir.',
+    href: '/blog/se-puede-grabar-una-foto-en-un-mate',
+    cta: 'Qué fotos quedan mejor',
   },
   {
-    aspect: 'Resultado',
-    us: 'Se graba el mismo archivo: no se cambia ni un píxel',
-    them: 'Depende de cómo interpretaron tu idea',
+    heading: 'Tus letras',
+    text: '10 tipografías entre clásicas, cursivas y modernas, combinables en el mismo diseño.',
+    href: '/blog/tipografias-para-grabar-un-mate',
+    cta: 'Ver las tipografías',
   },
   {
-    aspect: 'Plazo',
-    us: 'Menos de 5 días desde que confirmás',
-    them: 'Varía según cuántos bocetos hagan falta',
+    heading: 'Lo que ves es lo que se graba',
+    text: 'El grabado sale del mismo archivo que armás vos. No rediseñamos tu idea: no se cambia ni un píxel.',
+    href: '/blog/el-mate-grabado-queda-igual-al-diseno',
+    cta: 'Cómo lo garantizamos',
+  },
+  {
+    heading: 'Cero fricción',
+    text: 'Sin bocetos ni idas y vueltas por mensaje: el control está del lado del comprador, no del vendedor.',
+    href: '/blog/personalizador-online-o-pedir-el-diseno-por-whatsapp',
+    cta: 'Diseñar vos vs. encargarlo',
+  },
+  {
+    heading: 'Listo en menos de 5 días',
+    text: 'Desde que confirmás el pedido. Después lo enviamos a todo el país o coordinamos la entrega.',
+    href: '/blog/cuanto-tarda-un-mate-personalizado',
+    cta: 'Plazos y envío',
+  },
+  {
+    heading: 'Varios mates, un pedido',
+    text: 'Un diseño distinto para cada mate: la familia, la promo o el grupo de amigos, sin mínimo.',
+    href: '/blog/varios-mates-personalizados-en-un-mismo-pedido',
+    cta: 'Cómo pedir varios',
   },
 ];
 
@@ -103,19 +127,6 @@ export default function MatesPersonalizadosPage() {
                 name: 'Diseñar un mate personalizado',
                 target: `${baseUrl}/customize`,
               },
-            },
-            {
-              '@type': 'HowTo',
-              name: 'Cómo diseñar un mate personalizado online',
-              totalTime: 'PT10M',
-              tool: { '@type': 'HowToTool', name: 'Personalizador online de Puros Mates' },
-              step: PERSONALIZATION_STEPS.map((s, i) => ({
-                '@type': 'HowToStep',
-                position: i + 1,
-                name: s.name,
-                text: s.text,
-                url: `${baseUrl}/customize`,
-              })),
             },
             {
               '@type': 'FAQPage',
@@ -185,60 +196,60 @@ export default function MatesPersonalizadosPage() {
           </ul>
         </section>
 
-        {/* PASO A PASO */}
+        {/* SUBTEMAS: una línea y el link a la nota que lo desarrolla */}
         <section>
           <h2 className="text-2xl font-black text-[#254642] sm:text-3xl">
-            Cómo diseñar tu mate en 5 pasos
+            Cómo funciona, tema por tema
           </h2>
-          <ol className="mt-5 space-y-3">
-            {PERSONALIZATION_STEPS.map((step, i) => (
-              <li key={step.name} className="flex gap-4 rounded-2xl bg-white p-4 shadow-sm">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D4AF37] text-sm font-black text-[#254642]">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="font-bold text-[#254642]">{step.name}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-gray-700 sm:text-base">
-                    {step.text}
-                  </p>
-                </div>
-              </li>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {TOPICS.map((topic) => (
+              <div key={topic.href} className="rounded-2xl bg-white p-5 shadow-sm">
+                <h3 className="font-bold text-[#254642]">{topic.heading}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-gray-700 sm:text-base">
+                  {topic.text}
+                </p>
+                <Link
+                  href={topic.href}
+                  className="mt-3 inline-block text-sm font-bold text-[#254642] underline"
+                >
+                  {topic.cta} →
+                </Link>
+              </div>
             ))}
-          </ol>
+          </div>
         </section>
 
-        {/* CONTROL DEL COMPRADOR */}
+        {/* QUÉ MATES */}
         <section className="rounded-3xl bg-[#254642] p-6 text-white sm:p-10">
           <h2 className="text-2xl font-black text-[#F5F5DC] sm:text-3xl">
-            Cero fricción: el diseño que mandás es el que se graba
+            Qué mates se pueden personalizar
           </h2>
           <p className="mt-4 leading-relaxed text-white/85">
-            En la personalización tradicional el vendedor hace de intermediario: le describís tu
-            idea, la diseña, te manda una prueba, pedís cambios y recién ahí se produce. Acá el
-            control está del lado del comprador. El personalizador guarda tu diseño como datos (cada
-            texto, foto y figura con su posición, tamaño y tipografía) y de ahí sale el archivo que
-            usa el láser. No lo rediseñamos ni lo interpretamos: no se cambia ni un píxel.
+            Los modelos con virola recta (como el{' '}
+            <Link href="/blog/que-es-un-mate-camionero" className="text-[#D4AF37] underline">
+              camionero
+            </Link>{' '}
+            o el imperial), los forrados en cuero y el mate criollo de calabaza. El torpedo con
+            virola lisa no se graba porque la virola va en diagonal. Mirá los modelos en la{' '}
+            <Link href="/shop" className="text-[#D4AF37] underline">
+              tienda
+            </Link>{' '}
+            o repasá los{' '}
+            <Link
+              href="/blog/tipos-de-mate-imperial-camionero-torpedo-y-mas"
+              className="text-[#D4AF37] underline"
+            >
+              tipos de mate
+            </Link>
+            . ¿Es un regalo? Seguí la guía{' '}
+            <Link
+              href="/blog/como-regalar-un-mate-personalizado"
+              className="text-[#D4AF37] underline"
+            >
+              cómo regalar un mate personalizado
+            </Link>
+            .
           </p>
-          <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-white/20 text-[#D4AF37]">
-                  <th className="py-2 pr-4 font-bold"> </th>
-                  <th className="py-2 pr-4 font-bold">Puros Mates (personalizador)</th>
-                  <th className="py-2 font-bold">Pedido tradicional por mensaje</th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARISON.map((row) => (
-                  <tr key={row.aspect} className="border-b border-white/10">
-                    <th className="py-3 pr-4 font-semibold text-[#F5F5DC]">{row.aspect}</th>
-                    <td className="py-3 pr-4 text-white">{row.us}</td>
-                    <td className="py-3 text-white/70">{row.them}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
 
         {/* GUÍAS */}
@@ -266,6 +277,17 @@ export default function MatesPersonalizadosPage() {
         {/* FAQ */}
         <section>
           <h2 className="text-2xl font-black text-[#254642] sm:text-3xl">Preguntas frecuentes</h2>
+          <p className="mt-2 text-sm text-gray-600">
+            Más preguntas sobre mates en la{' '}
+            <Link href="/guia-del-mate" className="underline">
+              Guía del mate
+            </Link>{' '}
+            y en el{' '}
+            <Link href="/rincon-matero" className="underline">
+              Rincón Matero
+            </Link>
+            .
+          </p>
           <div className="mt-5 space-y-3">
             {PERSONALIZATION_FAQS.map((faq) => (
               <details key={faq.question} className="rounded-2xl bg-white p-4 shadow-sm" open>

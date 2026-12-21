@@ -1,54 +1,70 @@
 {
   "slug": "mate-personalizado-con-nombre-ideas",
-  "title": "Mate personalizado con nombre: ideas y cómo armarlo vos mismo",
-  "description": "Ideas para un mate personalizado con nombre: apodos, iniciales, fechas y dedicatorias, con qué tipografía combinarlos y cómo diseñarlo online en minutos.",
+  "title": "Mate personalizado con nombre: 15 ideas de texto para grabar",
+  "description": "Ideas de qué escribir en un mate personalizado con nombre: apodos, iniciales, fechas y dedicatorias por ocasión, con ejemplos listos para copiar.",
   "category": "Personalización",
-  "answer": "Un mate personalizado con nombre se arma en minutos en el personalizador de Puros Mates: escribís el nombre o apodo, elegís una de las 10 tipografías, lo acomodás sobre la virola, el cuero o la calabaza y lo agregás al pedido. Podés sumar una fecha, un dibujo o una foto, y se graba exactamente como lo dejaste.",
+  "answer": "Para un mate personalizado con nombre funcionan el nombre o apodo solo, las iniciales, el nombre con una fecha, los nombres de una pareja o una dedicatoria corta como \"Para el mejor abuelo\". Lo importante es que sea breve y que tenga sentido para quien lo va a usar todos los días.",
   "sections": [
     {
-      "heading": "Ideas que funcionan",
-      "paragraphs": ["Algunas combinaciones que quedan muy bien:"],
+      "heading": "Con nombre solo o iniciales",
       "list": [
-        "Nombre o apodo solo, en letra grande y firme.",
-        "Iniciales entrelazadas, estilo monograma, en Cinzel o Playfair.",
-        "Nombre más una fecha: nacimiento, casamiento, egreso o jubilación.",
-        "Nombre de la mascota con su silueta o su foto.",
-        "Nombres de una pareja o una familia alrededor de la virola.",
-        "Una dedicatoria corta en cursiva: \"Para el mejor abuelo\", \"Promo 2026\"."
+        "\"Tomi\", \"Lu\", \"El Flaco\": el apodo que todos usan.",
+        "\"M.G.\" o \"MG\": iniciales, solas o entrelazadas.",
+        "\"Familia Gómez\": para el mate que se comparte en casa.",
+        "\"Sofi & Juan\": nombres de una pareja."
       ],
-      "bullets": true
+      "bullets": true,
+      "paragraphs": ["Lo más simple suele ser lo que mejor queda:"]
     },
     {
-      "heading": "Cómo hacerlo",
-      "paragraphs": [
-        "Entrá al [personalizador](/customize), tocá Agregar texto, escribí el nombre y probá tipografías hasta encontrar la que va con la persona. En la virola el texto sigue la curva del anillo; podés girarlo para ubicarlo donde quieras. Si querés, agregá una foto o una figura. Las tipografías disponibles están en [qué tipografías se pueden usar para grabar un mate](/blog/tipografias-para-grabar-un-mate)."
-      ]
+      "heading": "Con nombre y fecha",
+      "list": [
+        "\"Martina · 12.03.2026\": un nacimiento.",
+        "\"Ana y Pablo · 2026\": un casamiento o aniversario.",
+        "\"Promo 2026\" o \"Lic. Pérez · 2026\": un egreso. Más en [qué regalar a un egresado](/blog/que-regalar-a-un-egresado).",
+        "\"Carlos · 35 años en la empresa\": una jubilación. Más en [qué regalar en una despedida o jubilación](/blog/que-regalar-en-una-despedida-o-jubilacion-de-un-companero)."
+      ],
+      "bullets": true,
+      "paragraphs": ["Una fecha le da al mate el valor de un recuerdo:"]
     },
     {
-      "heading": "Para regalar",
+      "heading": "Dedicatorias cortas",
+      "list": [
+        "\"Para el mejor abuelo\".",
+        "\"Gracias, seño\". Más en [qué regalarle a una docente](/blog/que-regalarle-a-una-docente-a-fin-de-ano).",
+        "\"Mate y charla, siempre\".",
+        "\"Cebá vos\".",
+        "\"De Mendoza a Canning\": un lugar que une a dos personas."
+      ],
+      "bullets": true,
+      "paragraphs": ["Para regalos, una frase corta con un guiño personal:"]
+    },
+    {
+      "heading": "Del texto al mate",
       "paragraphs": [
-        "Un mate con nombre se usa todos los días, por eso es de los regalos que más se recuerdan. Ideas según la ocasión en [qué regalar a un matero](/blog/que-regalar-a-un-matero), [qué regalar a un egresado](/blog/que-regalar-a-un-egresado) y [qué regalarle a una docente a fin de año](/blog/que-regalarle-a-una-docente-a-fin-de-ano)."
+        "Con el texto decidido, elegí la letra en [tipografías para grabar un mate](/blog/tipografias-para-grabar-un-mate) y armalo en el [personalizador](/customize). Si no sabés si entra en la virola, fijate en [qué se puede grabar en la virola](/blog/que-se-puede-grabar-en-la-virola-de-un-mate). Más ideas de regalo en [qué regalar a un matero](/blog/que-regalar-a-un-matero).",
+        "Más sobre el servicio en [mates personalizados](/mates-personalizados). Y si es para tomar en ronda, repasá [cómo se comparte el mate](/blog/como-se-comparte-el-mate-en-una-ronda) y la historia del [mate como recipiente](https://es.wikipedia.org/wiki/Mate_(recipiente))."
       ]
     }
   ],
   "faqs": [
     {
-      "question": "¿Cuántos nombres entran en la virola?",
-      "answer": "Depende del largo y la tipografía. Uno o dos nombres cortos entran bien; en el personalizador ves al instante si se lee."
+      "question": "¿Qué se le puede escribir a un mate personalizado?",
+      "answer": "Un nombre o apodo, iniciales, un nombre con una fecha o una dedicatoria corta. Cuanto más breve, mejor se lee."
     },
     {
-      "question": "¿Puedo poner un nombre con tilde o ñ?",
-      "answer": "Sí, escribís el nombre tal cual y se graba igual."
+      "question": "¿Se puede grabar un nombre con tilde o ñ?",
+      "answer": "Sí, escribís el nombre tal cual en el personalizador y se graba igual."
     },
     {
-      "question": "¿Cuánto tarda un mate con nombre?",
-      "answer": "Menos de 5 días desde que confirmás el pedido, más el envío."
+      "question": "¿Qué frase grabar en un mate para un abuelo?",
+      "answer": "Algo corto y cálido, como \"Para el mejor abuelo\" o su apodo con el año."
     }
   ],
   "related": [
     "tipografias-para-grabar-un-mate",
-    "como-regalar-un-mate-personalizado",
-    "que-regalar-a-un-matero"
+    "que-regalar-a-un-matero",
+    "como-regalar-un-mate-personalizado"
   ],
   "cta": {
     "label": "Diseñá tu mate en el personalizador",

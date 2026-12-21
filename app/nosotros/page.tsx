@@ -26,7 +26,7 @@ const faqs = [
   {
     question: '¿Hacen personalizados en el mate?',
     answer:
-      'Sí, hacemos personalizados en las virolas de los mates. De hecho podemos hacer personalizados en los modelos que lo permitan desde el catalogo, incluyendo materas, bombillas y yerberos. Si queres personalizar tu mate, hacé tu pedido y te contactamos para coordinar tu grabado personalizado. Cualquier duda no duden en contactarnos.',
+      'Sí. Grabamos con láser la virola, el cuero o la calabaza de los modelos que lo permiten, y también materas, bombillas y yerberos. El diseño lo armás vos en nuestro personalizador (purosmates.com.ar/customize) con tus fotos, nombres y tipografías, y se graba tal cual. Está listo en menos de 5 días. Cualquier duda, escribinos.',
   },
   {
     question: '¿Cómo realizo un pedido?',
