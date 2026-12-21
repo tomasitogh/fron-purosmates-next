@@ -130,7 +130,8 @@ const valueProps = [
   },
   {
     title: 'Personalización con láser',
-    description: 'Grabamos tu nombre, frase o diseño en la virola de tu mate para que sea único.',
+    description:
+      'Diseñalo vos con tu logo, foto o frase y lo grabamos tal cual en la virola, el cuero o la calabaza.',
   },
 ];
 

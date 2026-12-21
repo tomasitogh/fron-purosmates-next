@@ -109,6 +109,8 @@ function OrganizationJsonLd() {
     knowsAbout: [
       'Mates artesanales',
       'Grabado láser en virolas de mate',
+      'Personalizador de mates online',
+      'Grabado láser de logos y fotos en cuero y calabaza',
       'Bombillas de alpaca',
       'Yerba mate',
       'Regalos empresariales',
