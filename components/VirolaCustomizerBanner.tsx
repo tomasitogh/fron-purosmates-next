@@ -15,18 +15,19 @@ export default function VirolaCustomizerBanner() {
           <div className="max-w-2xl text-center md:text-left">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3.5 py-1 text-xs font-semibold tracking-wider text-[#D4AF37] uppercase shadow-inner">
               <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-              <span>Personalizador de virola</span>
+              <span>Personalizador de mates</span>
             </div>
 
             <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
-              ¿No sabés cómo quedaría tu diseño en la virola?{' '}
+              Diseñá tu mate como quieras, con tu propio logo o foto.{' '}
               <span className="block text-[#D4AF37] sm:inline">
-                Probá nuestro personalizador de virolas 100% gratuito
+                Probá nuestro personalizador 100% gratuito
               </span>
             </h2>
 
             <p className="mt-3 text-sm text-white/80 sm:text-base md:mt-4">
-              No dudes en personalizar ese mate para que sea único.
+              Virola de metal, base de cuero o calabaza del mate criollo: subí cualquier imagen,
+              escribí lo que quieras y acomodalo donde quieras. Lo que ves es lo que se graba.
             </p>
 
             {/* Badges / Micro-benefits */}
@@ -37,7 +38,7 @@ export default function VirolaCustomizerBanner() {
               </span>
               <span className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 backdrop-blur-xs">
                 <Zap className="h-3.5 w-3.5 text-[#D4AF37]" />
-                Probá tipografías, fotos y símbolos
+                Subí tu logo, foto o dibujo
               </span>
               <span className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 backdrop-blur-xs">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" />

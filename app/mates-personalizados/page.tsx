@@ -42,6 +42,12 @@ export const metadata: Metadata = {
  */
 const TOPICS: { heading: string; text: string; href: string; cta: string }[] = [
   {
+    heading: 'El personalizador más completo',
+    text: 'Un editor visual de verdad, no un formulario: subís tu propio logo o foto, diseñás en tres superficies y ubicás cada cosa donde quieras.',
+    href: '/blog/cual-es-el-mejor-personalizador-de-mates-online',
+    cta: 'Qué lo hace distinto',
+  },
+  {
     heading: 'Cómo se diseña',
     text: 'Elegís la superficie, sumás textos, fotos y figuras, los acomodás con el dedo y lo agregás al pedido. Unos minutos, desde el celular.',
     href: '/blog/como-disenar-un-mate-personalizado-online-paso-a-paso',
@@ -157,9 +163,10 @@ export default function MatesPersonalizadosPage() {
             Mates personalizados online: diseñalo vos
           </h1>
           <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">
-            En Puros Mates el diseño lo controlás vos: subí las fotos que quieras, escribí los
-            nombres que quieras y elegí la tipografía. Lo ves sobre el mate antes de comprar y se
-            graba exactamente así, sin bocetos ni idas y vueltas. Listo en menos de 5 días.
+            En Puros Mates el diseño lo controlás vos: subí tu logo o las fotos que quieras, escribí
+            lo que quieras y ubicalo libremente en la virola, la base de cuero o la calabaza del
+            mate criollo. Lo ves sobre el mate antes de comprar y se graba exactamente así, sin
+            bocetos ni idas y vueltas. Listo en menos de 5 días.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link

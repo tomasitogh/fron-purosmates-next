@@ -5,7 +5,7 @@ import { GOOGLE_FONTS_HREF } from '@/components/customize/constants';
 export const metadata: Metadata = {
   title: 'Personalizador de Mates 100% Gratuito | Puros Mates',
   description:
-    'Diseñá tu mate en tiempo real con tus fotos, nombres y tipografías. Lo que ves es lo que se graba con láser en la virola, el cuero o la calabaza. Listo en menos de 5 días.',
+    'Diseñá tu mate en vivo: subí tu logo o foto, escribí lo que quieras y ubicalo en la virola, la base de cuero o la calabaza del criollo. Se graba tal cual.',
   alternates: { canonical: '/customize' },
   openGraph: {
     title: 'Personalizador de Mates Online - Puros Mates',
@@ -33,9 +33,9 @@ export default function CustomizePage() {
             Diseñá el Grabado de tu Mate
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-stone-200 sm:text-base md:text-lg">
-            Personalizá tu mate en vivo. Elegí entre la virola de metal, la base de cuero o la
-            calabaza del mate criollo: escribí nombres, fechas, escudos o logos con grabado láser de
-            alta precisión.
+            Personalizá tu mate en vivo y sin límites. Elegí entre la virola de metal, la base de
+            cuero o la calabaza del mate criollo, subí cualquier logo, foto o dibujo propio, escribí
+            nombres o fechas y acomodá cada cosa donde quieras.
           </p>
           <p className="mx-auto mt-2 max-w-2xl text-sm font-semibold text-[#D4AF37] sm:text-base">
             Lo que ves es lo que se graba · Listo en menos de 5 días
