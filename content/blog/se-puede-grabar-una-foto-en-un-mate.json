@@ -1,0 +1,70 @@
+{
+  "slug": "se-puede-grabar-una-foto-en-un-mate",
+  "title": "¿Se puede grabar una foto en un mate?",
+  "description": "Sí, se puede grabar una foto en un mate. Cómo se convierte la imagen en grabado láser, qué fotos quedan mejor y cómo subirla vos mismo en el personalizador.",
+  "category": "Personalización",
+  "answer": "Sí, se puede grabar una foto en un mate. En el personalizador de Puros Mates subís la imagen desde el celular o la compu, se convierte automáticamente en un grabado de líneas y relleno apto para láser, y ves en el momento cómo va a quedar sobre la virola, el cuero o la calabaza. Lo que ves en pantalla es lo que se graba.",
+  "sections": [
+    {
+      "heading": "Cómo se pasa una foto a grabado",
+      "paragraphs": [
+        "El láser no imprime colores: marca o no marca. Por eso la foto se transforma en una imagen de un solo tono, con las zonas oscuras grabadas y las claras sin grabar. El personalizador hace esa conversión solo y te muestra el resultado antes de agregarlo al pedido, para que no haya sorpresas.",
+        "Acepta fotos PNG, JPG, WebP, AVIF y también las fotos HEIC que saca el iPhone."
+      ]
+    },
+    {
+      "heading": "Qué fotos quedan mejor",
+      "paragraphs": [
+        "Como el grabado trabaja con contraste, algunas imágenes funcionan mejor que otras."
+      ],
+      "list": [
+        "Retratos con buena luz y el fondo liso o poco cargado.",
+        "Siluetas de mascotas, personas o paisajes con formas marcadas.",
+        "Logos, escudos de clubes y dibujos en blanco y negro.",
+        "Dibujos hechos a mano por chicos, escaneados o fotografiados de frente."
+      ],
+      "bullets": true
+    },
+    {
+      "heading": "Dónde grabarla",
+      "paragraphs": [
+        "La faja de cuero y el frente de la calabaza del mate criollo tienen más superficie, así que son ideales para fotos con detalle. En la virola, que es un anillo angosto, rinden mejor los logos y las siluetas simples. Ver [¿se puede grabar el cuero o la calabaza de un mate?](/blog/se-puede-grabar-el-cuero-o-la-calabaza-de-un-mate)."
+      ]
+    },
+    {
+      "heading": "Vos decidís cómo queda",
+      "paragraphs": [
+        "Podés subir la foto que quieras, moverla, rotarla, agrandarla y combinarla con un nombre o una fecha. Si no te convence, la borrás y probás con otra: no hay que esperar que nadie te mande una prueba. Cuando te gusta, la agregás al pedido y se graba igual."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿Se puede grabar la foto de una mascota en un mate?",
+      "answer": "Sí. Las fotos de mascotas con buena luz y fondo simple quedan muy bien, sobre todo en el cuero o en la calabaza."
+    },
+    {
+      "question": "¿La foto se graba a color?",
+      "answer": "No. El grabado láser es de un solo tono: la foto se convierte en zonas grabadas y sin grabar, y el personalizador te muestra cómo queda antes de pedir."
+    },
+    {
+      "question": "¿Puedo subir una foto desde el iPhone?",
+      "answer": "Sí, el personalizador acepta fotos HEIC del iPhone además de PNG, JPG, WebP y AVIF."
+    },
+    {
+      "question": "¿Puedo combinar una foto con un nombre?",
+      "answer": "Sí. Podés agregar la foto y uno o varios textos con la tipografía que elijas en el mismo diseño."
+    }
+  ],
+  "related": [
+    "como-disenar-un-mate-personalizado-online-paso-a-paso",
+    "se-puede-grabar-el-cuero-o-la-calabaza-de-un-mate",
+    "el-mate-grabado-queda-igual-al-diseno"
+  ],
+  "cta": {
+    "label": "Diseñá tu mate en el personalizador",
+    "href": "/customize"
+  },
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21"
+}

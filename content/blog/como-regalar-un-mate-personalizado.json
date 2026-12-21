@@ -1,26 +1,26 @@
 {
   "slug": "como-regalar-un-mate-personalizado",
   "title": "¿Cómo regalar un mate personalizado y qué grabar?",
-  "description": "Guía para regalar un mate personalizado: qué modelos admiten grabado, qué poner en la virola y cómo pedirlo en Puros Mates.",
+  "description": "Guía para regalar un mate personalizado: qué grabar, cómo diseñarlo vos mismo online con fotos, nombres y tipografías, y en cuánto tiempo está listo.",
   "category": "Regalos",
-  "answer": "Para regalar un mate personalizado elegí un modelo con virola (camionero o imperial), definí qué grabar (nombre, iniciales, fecha o logo) y hacé el pedido en la tienda: Puros Mates te contacta para coordinar el grabado antes de producirlo.",
+  "answer": "Para regalar un mate personalizado entrá al personalizador de Puros Mates, elegí qué grabar (nombre, iniciales, fecha, foto o logo) y en qué superficie (virola, cuero o calabaza), acomodalo como quieras y agregalo al pedido. Se graba tal cual lo diseñaste y está listo en menos de 5 días.",
   "sections": [
     {
       "heading": "Qué se puede personalizar",
       "paragraphs": [
-        "Además de mates, se puede personalizar en los modelos que lo permiten del catálogo, incluyendo materas, bombillas y yerberos."
+        "Se puede grabar la virola de metal, la faja de cuero de los mates forrados y el frente de la calabaza del mate criollo, además de materas, bombillas y yerberos en los modelos que lo permiten. Ver [¿se puede grabar el cuero o la calabaza de un mate?](/blog/se-puede-grabar-el-cuero-o-la-calabaza-de-un-mate)."
       ]
     },
     {
       "heading": "Ideas de grabado",
       "paragraphs": [
-        "Nombre o iniciales, fecha de un cumpleaños o casamiento, un escudo, o una frase corta. Cuanto más simple el diseño, mejor se lee sobre la virola."
+        "Nombre o iniciales, fecha de un cumpleaños o casamiento, un escudo, una foto o una frase corta. En la virola, cuanto más simple el diseño, mejor se lee; en el cuero y la calabaza hay lugar para fotos. Más ideas en [mate personalizado con nombre](/blog/mate-personalizado-con-nombre-ideas)."
       ]
     },
     {
       "heading": "Cómo pedirlo",
       "paragraphs": [
-        "Armá el carrito, ingresá teléfono y mail, y te contactamos para coordinar el grabado y el pago. Si no recibís mensaje en 48 horas, escribí por WhatsApp al 11 3054 8207."
+        "Armá el diseño en el [personalizador](/customize): subí las fotos que quieras, escribí los nombres y elegí la tipografía. Lo que ves es lo que se graba, sin bocetos ni idas y vueltas. Después agregalo al pedido, completá teléfono y mail, y te escribimos por WhatsApp para coordinar el pago y el envío. Si no recibís mensaje en 48 horas, escribí al 11 3054 8207."
       ]
     }
   ],
@@ -35,10 +35,16 @@
     },
     {
       "question": "¿Qué se puede grabar en la virola de un mate?",
-      "answer": "Un nombre, una frase corta, una fecha o un logo. Podés diseñarlo en el personalizador de virola de Puros Mates."
+      "answer": "Un nombre, una frase corta, una fecha, una foto o un logo. Lo diseñás vos en el personalizador de Puros Mates y se graba tal cual."
+    },
+    {
+      "question": "¿Cuánto tarda un mate personalizado para regalar?",
+      "answer": "Menos de 5 días desde que se confirma el pedido, más el tiempo de envío según la zona."
     }
   ],
   "related": [
+    "como-disenar-un-mate-personalizado-online-paso-a-paso",
+    "mate-personalizado-con-nombre-ideas",
     "regalos-empresariales-con-mates-personalizados",
     "que-mate-elegir-calabaza-madera-o-acero"
   ],
@@ -47,5 +53,5 @@
     "href": "/customize"
   },
   "datePublished": "2026-10-31",
-  "dateModified": "2026-10-31"
+  "dateModified": "2026-12-21"
 }

@@ -3,7 +3,7 @@
   "title": "¿Qué se puede grabar en la virola de un mate personalizado?",
   "description": "Ideas de qué grabar en la virola de un mate: nombres, iniciales, fechas, frases y logos. Cómo elegir un texto que quede prolijo y dure.",
   "category": "Personalización",
-  "answer": "En la virola de un mate se suele grabar un nombre, unas iniciales, una fecha, una frase corta o un logo. Como la superficie es angosta, conviene que el texto sea breve y legible. Lo ideal es elegir pocas palabras y consultar antes cómo va a quedar el diseño.",
+  "answer": "En la virola de un mate se suele grabar un nombre, unas iniciales, una fecha, una frase corta o un logo. Como la superficie es angosta, conviene que el texto sea breve y legible. En el personalizador de Puros Mates lo ves sobre la virola antes de pedir, y se graba exactamente así.",
   "sections": [
     {
       "heading": "Opciones más elegidas",
@@ -29,7 +29,7 @@
       "heading": "Qué tener en cuenta antes de pedirlo",
       "paragraphs": [
         "Revisá bien la ortografía y los datos antes de confirmar: un grabado no se corrige como un texto escrito. Si es un regalo, confirmá cómo se escribe el nombre o qué fecha querés poner.",
-        "Si querés usar un logo, tené a mano el archivo del diseño y consultá si se adapta al tamaño de la virola. Para ver las posibilidades de tu caso, escribinos por WhatsApp al 11 3054 8207."
+        "Si querés usar un logo o una imagen, subila en el [personalizador](/customize): se convierte sola en grabado y ves al instante cómo queda en el tamaño de la virola. Lo que ves es lo que se graba. Si tenés dudas, escribinos por WhatsApp al 11 3054 8207."
       ]
     },
     {
@@ -42,7 +42,7 @@
   "faqs": [
     {
       "question": "¿Se puede grabar un logo en la virola?",
-      "answer": "Sí, se puede consultar para grabar un logo. Conviene enviar el diseño y confirmar cómo queda en el tamaño de la virola."
+      "answer": "Sí. Subís el logo en el personalizador, lo acomodás sobre la virola y ves cómo queda antes de agregarlo al pedido."
     },
     {
       "question": "¿Cuántas palabras conviene grabar?",
@@ -60,12 +60,14 @@
   "related": [
     "como-regalar-un-mate-personalizado",
     "que-es-la-virola-de-un-mate-y-de-que-material-puede-ser",
-    "regalos-empresariales-con-mates-personalizados"
+    "regalos-empresariales-con-mates-personalizados",
+    "tipografias-para-grabar-un-mate",
+    "se-puede-grabar-el-cuero-o-la-calabaza-de-un-mate"
   ],
   "cta": {
     "label": "Personalizá tu mate",
     "href": "/customize"
   },
   "datePublished": "2026-11-05",
-  "dateModified": "2026-11-05"
+  "dateModified": "2026-12-21"
 }

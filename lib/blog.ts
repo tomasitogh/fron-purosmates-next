@@ -47,6 +47,7 @@ export function getPostBySlug(slug: string): BlogPost | undefined {
 
 /** Orden en que se muestran las categorías en el índice y en la guía. */
 export const CATEGORY_ORDER = [
+  'Personalización',
   'Cuidados',
   'Materiales y tipos',
   'Uso',

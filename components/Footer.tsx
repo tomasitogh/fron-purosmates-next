@@ -115,6 +115,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/mates-personalizados" className="transition hover:opacity-70">
+                  Mates personalizados
+                </Link>
+              </li>
+              <li>
                 <Link
                   href="/rincon-matero"
                   className="font-semibold text-[#D4AF37] transition hover:opacity-70"
@@ -242,6 +247,11 @@ export default function Footer() {
               <li>
                 <Link href="/nosotros" className="transition hover:opacity-70">
                   About Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/mates-personalizados" className="transition hover:opacity-70">
+                  Mates personalizados
                 </Link>
               </li>
               <li>

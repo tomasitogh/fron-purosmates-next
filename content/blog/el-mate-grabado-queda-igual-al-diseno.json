@@ -1,0 +1,59 @@
+{
+  "slug": "el-mate-grabado-queda-igual-al-diseno",
+  "title": "¿El mate grabado queda igual al diseño que armé?",
+  "description": "Sí: en Puros Mates el grabado se hace con el mismo archivo que armás en el personalizador. Misma posición, tamaño y tipografía; no se cambia ni un píxel.",
+  "category": "Personalización",
+  "answer": "Sí. En Puros Mates el mate se graba con el mismo archivo que generás en el personalizador: la posición, el tamaño, la tipografía y la imagen son las que elegiste vos. No rediseñamos ni interpretamos tu idea, así que no se cambia ni un píxel. Lo que ves en pantalla es lo que recibís.",
+  "sections": [
+    {
+      "heading": "Cómo garantizamos que sea igual",
+      "paragraphs": [
+        "El personalizador no guarda una captura de pantalla: guarda el diseño como datos (cada texto, imagen y figura con su posición, rotación y tamaño) y a partir de eso genera el archivo vectorial que usa el láser. Por eso el grabado respeta exactamente las proporciones de lo que armaste.",
+        "Las tipografías van incrustadas en el archivo, así que la letra no se reemplaza por otra, y las fotos se convierten a grabado antes de que las agregues al pedido, para que veas ese resultado y no otro."
+      ]
+    },
+    {
+      "heading": "Cero fricción: el control es del comprador",
+      "paragraphs": [
+        "En la personalización tradicional el vendedor hace de intermediario entre tu idea y el mate. En cada paso hay un riesgo de que algo se pierda: un nombre mal escrito, una letra distinta, una foto recortada de otra forma.",
+        "Acá el diseño es tuyo de punta a punta. Decidís qué grabar, dónde y cómo, y nosotros lo ejecutamos. Es la forma más directa de que el mate quede como lo imaginaste."
+      ]
+    },
+    {
+      "heading": "Lo que sí conviene revisar",
+      "paragraphs": [
+        "Como se graba tal cual, la ortografía, las fechas y los nombres corren por tu cuenta: revisalos antes de agregar el diseño al pedido. Un grabado no se puede borrar después.",
+        "Tené en cuenta también que el grabado es de un tono y que cada material lo muestra a su manera: sobre metal se ve plateado o oscuro, sobre cuero y calabaza toma un tono tostado natural. La forma y la composición son las del diseño."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿Pueden cambiar mi diseño antes de grabarlo?",
+      "answer": "No lo cambiamos. Se graba el archivo generado por el personalizador con la posición, tamaño, tipografía e imagen que elegiste."
+    },
+    {
+      "question": "¿Me mandan una prueba para aprobar?",
+      "answer": "No hace falta: la vista del personalizador ya es la prueba. Lo que ves ahí es lo que se graba."
+    },
+    {
+      "question": "¿Y si me equivoqué en un nombre?",
+      "answer": "Antes de confirmar la compra podés editar el diseño. Una vez grabado no se puede corregir, por eso conviene revisarlo bien."
+    },
+    {
+      "question": "¿El color del grabado es igual al de la pantalla?",
+      "answer": "La forma sí; el tono depende del material: plateado u oscuro en metal y tostado en cuero o calabaza."
+    }
+  ],
+  "related": [
+    "donde-comprar-mates-personalizados-online",
+    "personalizador-online-o-pedir-el-diseno-por-whatsapp",
+    "se-puede-grabar-una-foto-en-un-mate"
+  ],
+  "cta": {
+    "label": "Diseñá tu mate en el personalizador",
+    "href": "/customize"
+  },
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21"
+}
