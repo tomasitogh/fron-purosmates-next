@@ -1,0 +1,64 @@
+{
+  "slug": "el-mate-grabado-queda-igual-al-diseno",
+  "title": "¿El mate grabado queda igual al diseño que armé?",
+  "description": "Sí: el grabado sale del mismo archivo que armás en el personalizador, con la misma posición, tamaño y tipografía. Qué cambia según el material.",
+  "category": "Personalización",
+  "answer": "Sí. En Puros Mates el mate se graba con el mismo archivo que generás en el personalizador: la posición, el tamaño, la tipografía y la imagen son las que elegiste. No rediseñamos ni corregimos tu idea, así que no se cambia ni un píxel. Lo único que varía es el tono del grabado según el material.",
+  "sections": [
+    {
+      "heading": "Por qué sale idéntico",
+      "paragraphs": [
+        "El personalizador no guarda una captura de pantalla: guarda el diseño como datos (cada texto, imagen y figura con su posición, giro y tamaño) y a partir de esos datos genera un [archivo vectorial](https://es.wikipedia.org/wiki/Gr%C3%A1fico_vectorial), que es el que lee la máquina de grabado. Por eso las proporciones se respetan exactamente.",
+        "Las tipografías van incrustadas en el archivo, así que la letra no se reemplaza por otra. Y las fotos ya se convierten a grabado dentro del personalizador, de modo que lo que aprobás es el resultado final y no la foto original.",
+        "Podés comprobarlo vos: armá un diseño en el [personalizador](/customize), con una [foto](/blog/se-puede-grabar-una-foto-en-un-mate) y un nombre en la [tipografía](/blog/tipografias-para-grabar-un-mate) que más te guste, y esa vista es exactamente lo que vas a recibir."
+      ]
+    },
+    {
+      "heading": "Qué cambia según el material",
+      "paragraphs": ["La forma es la del diseño, pero el color lo pone la superficie:"],
+      "list": [
+        "En la virola de metal el grabado se ve oscuro o mate sobre el brillo del metal; sobre la [alpaca](https://es.wikipedia.org/wiki/Alpaca_(aleaci%C3%B3n)) el contraste es muy marcado.",
+        "En el cuero toma un tono tostado, más oscuro que el cuero sin grabar.",
+        "En la calabaza queda un tostado natural que varía un poco con la veta de cada pieza."
+      ],
+      "bullets": true
+    },
+    {
+      "heading": "Lo que queda de tu lado",
+      "paragraphs": [
+        "Como se graba tal cual, la ortografía, las fechas y los nombres los revisás vos antes de agregar el diseño al pedido: un grabado no se borra. También conviene que ningún elemento quede pegado al borde de la superficie.",
+        "Que el diseño lo controles vos es la diferencia principal con encargarlo por mensaje; la comparación completa está en [personalizador online o pedir el diseño por WhatsApp](/blog/personalizador-online-o-pedir-el-diseno-por-whatsapp). Para cuidar el grabado de la virola con el uso, mirá [cómo cuidar la virola de alpaca](/blog/como-cuidar-la-virola-de-alpaca-de-un-mate).",
+        "Todo lo que ofrecemos en personalización está resumido en [mates personalizados](/mates-personalizados), y los modelos que se pueden grabar están en la [tienda](/shop)."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿Pueden cambiar mi diseño antes de grabarlo?",
+      "answer": "No lo cambiamos. Se graba el archivo que genera el personalizador, con la posición, tamaño, tipografía e imagen que elegiste."
+    },
+    {
+      "question": "¿Me mandan una prueba para aprobar antes de grabar?",
+      "answer": "No hace falta: la vista del personalizador ya es la prueba final."
+    },
+    {
+      "question": "¿Qué color tiene el grabado en un mate?",
+      "answer": "Depende del material: oscuro sobre metal y tostado en cuero o calabaza."
+    },
+    {
+      "question": "¿Se puede corregir un grabado ya hecho?",
+      "answer": "No. Por eso conviene revisar textos y fechas antes de agregar el diseño al pedido."
+    }
+  ],
+  "related": [
+    "personalizador-online-o-pedir-el-diseno-por-whatsapp",
+    "como-cuidar-la-virola-de-alpaca-de-un-mate",
+    "se-puede-grabar-una-foto-en-un-mate"
+  ],
+  "cta": {
+    "label": "Diseñá tu mate en el personalizador",
+    "href": "/customize"
+  },
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21"
+}

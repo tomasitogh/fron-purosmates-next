@@ -219,6 +219,72 @@ export default function RinconMateroPage() {
             <MateroBlogFAQ />
           </section>
 
+          {/* MATES PERSONALIZADOS: el diseño lo arma el comprador */}
+          <section id="personalizados" className="scroll-mt-24">
+            <div className="rounded-3xl border border-[#D4AF37]/40 bg-white p-6 shadow-sm sm:p-10">
+              <span className="text-xs font-black tracking-widest text-[#D4AF37] uppercase">
+                Personalizá tu mate
+              </span>
+              <h2 className="mt-2 text-3xl font-black text-[#254642] sm:text-4xl">
+                Tu mate, con tu diseño: lo que ves es lo que se graba
+              </h2>
+              <p className="mt-3 max-w-3xl leading-relaxed text-gray-700">
+                En nuestro personalizador gratuito subís las fotos que quieras, escribís nombres y
+                frases, elegís entre 10 tipografías y acomodás todo sobre la virola, el cuero o la
+                calabaza. Ese mismo diseño es el que grabamos con láser, sin bocetos ni idas y
+                vueltas, y en menos de 5 días tu mate está listo.
+              </p>
+              <ul className="mt-5 grid gap-2 text-sm sm:grid-cols-2 sm:text-base">
+                <li>
+                  <Link
+                    href="/blog/se-puede-grabar-una-foto-en-un-mate"
+                    className="text-[#254642] underline"
+                  >
+                    ¿Se puede grabar una foto en un mate?
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/blog/el-mate-grabado-queda-igual-al-diseno"
+                    className="text-[#254642] underline"
+                  >
+                    ¿El mate grabado queda igual al diseño que armé?
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/blog/tipografias-para-grabar-un-mate"
+                    className="text-[#254642] underline"
+                  >
+                    Tipografías para grabar un mate
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/blog/cuanto-tarda-un-mate-personalizado"
+                    className="text-[#254642] underline"
+                  >
+                    ¿Cuánto tarda un mate personalizado?
+                  </Link>
+                </li>
+              </ul>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/customize"
+                  className="rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-bold text-[#254642] transition hover:bg-[#DAA520]"
+                >
+                  Diseñar mi mate
+                </Link>
+                <Link
+                  href="/mates-personalizados"
+                  className="rounded-xl border border-[#254642]/20 px-5 py-3 text-sm font-bold text-[#254642] transition hover:bg-[#254642]/5"
+                >
+                  Todo sobre mates personalizados
+                </Link>
+              </div>
+            </div>
+          </section>
+
           {/* SECTION 3: LAS 10 REGLAS DE LA RONDA DE MATE */}
           <section id="reglas" className="scroll-mt-24">
             <DecalogoRules />

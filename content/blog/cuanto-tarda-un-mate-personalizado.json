@@ -1,0 +1,68 @@
+{
+  "slug": "cuanto-tarda-un-mate-personalizado",
+  "title": "¿Cuánto tarda un mate personalizado en estar listo?",
+  "description": "Un mate personalizado en Puros Mates está listo en menos de 5 días desde que confirmás el pedido. Cómo se calcula el plazo y cuánto suma el envío.",
+  "category": "Personalización",
+  "answer": "En Puros Mates un mate personalizado está listo en menos de 5 días desde que se confirma el pedido. Después se suma el envío: por Correo Argentino tarda entre 2 y 5 días hábiles según la zona, y en Canning la entrega es gratis y se coordina por WhatsApp.",
+  "sections": [
+    {
+      "heading": "Cómo se cuenta el plazo",
+      "list": [
+        "Armás el diseño y hacés el pedido: unos minutos.",
+        "Te escribimos por WhatsApp para confirmar el pago.",
+        "Grabamos y preparamos el mate: menos de 5 días.",
+        "Lo despachamos o coordinamos la entrega."
+      ],
+      "paragraphs": ["El reloj empieza cuando el pedido queda confirmado y pago."]
+    },
+    {
+      "heading": "Por qué es rápido",
+      "paragraphs": [
+        "En la personalización tradicional lo que demora no es el grabado sino la coordinación del diseño. Acá ese paso no existe porque el archivo lo armás vos y llega listo para el láser; la diferencia entre los dos métodos está en [personalizador online o pedir el diseño por WhatsApp](/blog/personalizador-online-o-pedir-el-diseno-por-whatsapp).",
+        "Para arrancar ya, seguí el [paso a paso del personalizador](/blog/como-disenar-un-mate-personalizado-online-paso-a-paso) y elegí tu mate en la [tienda](/shop). Si son varios, mirá [varios mates en un mismo pedido](/blog/varios-mates-personalizados-en-un-mismo-pedido)."
+      ]
+    },
+    {
+      "heading": "Envío y seguimiento",
+      "paragraphs": [
+        "Enviamos a todo el país por Correo Argentino; con el número de seguimiento podés ver dónde está el paquete en la [web de Correo Argentino](https://www.correoargentino.com.ar/seguimiento-de-envios). Costos y zonas en las [preguntas frecuentes](/nosotros#faq)."
+      ]
+    },
+    {
+      "heading": "Si tenés una fecha encima",
+      "paragraphs": [
+        "Para un cumpleaños o las fiestas, sumá el plazo de producción y el de envío y dejá un día de margen. Si es urgente, escribinos al 11 3054 8207 apenas confirmes y te decimos cuándo puede llegar. Ideas para regalar a tiempo en [qué mate regalar en Navidad o fin de año](/blog/que-mate-regalar-en-navidad-o-fin-de-ano).",
+        "Los pedidos de muchas unidades con logo de empresa tienen otro plazo: se cotizan en [regalos empresariales](/regalos-empresariales)."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿Cuántos días tarda un mate grabado en Puros Mates?",
+      "answer": "Menos de 5 días desde que se confirma el pedido, más el envío según la zona."
+    },
+    {
+      "question": "¿Cuánto tarda el envío de un mate a otra provincia?",
+      "answer": "Por Correo Argentino tarda entre 2 y 5 días hábiles según la zona."
+    },
+    {
+      "question": "¿Se puede pedir un mate personalizado urgente?",
+      "answer": "Escribinos por WhatsApp al 11 3054 8207 apenas confirmes el pedido y te decimos la fecha más próxima posible."
+    },
+    {
+      "question": "¿Los pedidos empresariales tienen el mismo plazo?",
+      "answer": "No. Los pedidos grandes con logo se cotizan aparte y tienen su propio plazo de producción."
+    }
+  ],
+  "related": [
+    "personalizador-online-o-pedir-el-diseno-por-whatsapp",
+    "que-mate-regalar-en-navidad-o-fin-de-ano",
+    "como-regalar-un-mate-personalizado"
+  ],
+  "cta": {
+    "label": "Diseñá tu mate en el personalizador",
+    "href": "/customize"
+  },
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21"
+}

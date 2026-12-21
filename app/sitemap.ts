@@ -76,6 +76,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     },
     {
+      url: `${baseUrl}/mates-personalizados`,
+      lastModified: new Date('2026-12-21'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/customize`,
+      lastModified: new Date('2026-12-21'),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
       url: `${baseUrl}/rincon-matero`,
       lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',

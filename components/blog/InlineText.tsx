@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 
 // Convierte "texto [enlace](/ruta) texto" en nodos de React.
-// Solo admite enlaces internos (que empiecen con "/").
-const LINK_RE = /\[([^\]]+)\]\((\/[^)]*)\)/g;
+// Admite enlaces internos (empiezan con "/") y externos (solo https://, abren en otra pestaña).
+const LINK_RE = /\[([^\]]+)\]\((\/[^)]*|https:\/\/[^)\s]+)\)/g;
 
 export default function InlineText({ text }: { text: string }) {
   const nodes: React.ReactNode[] = [];
@@ -12,10 +12,23 @@ export default function InlineText({ text }: { text: string }) {
   const re = new RegExp(LINK_RE.source, 'g');
   while ((match = re.exec(text)) !== null) {
     if (match.index > last) nodes.push(text.slice(last, match.index));
+    const [, label, href] = match;
     nodes.push(
-      <Link key={match.index} href={match[2]} className="text-[#254642] underline">
-        {match[1]}
-      </Link>
+      href.startsWith('/') ? (
+        <Link key={match.index} href={href} className="text-[#254642] underline">
+          {label}
+        </Link>
+      ) : (
+        <a
+          key={match.index}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#254642] underline"
+        >
+          {label}
+        </a>
+      )
     );
     last = match.index + match[0].length;
   }

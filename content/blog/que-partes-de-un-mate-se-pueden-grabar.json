@@ -1,0 +1,63 @@
+{
+  "slug": "que-partes-de-un-mate-se-pueden-grabar",
+  "title": "¿Qué partes de un mate se pueden grabar? Virola, cuero y calabaza",
+  "description": "Las tres superficies de un mate que se pueden grabar con láser: virola, faja de cuero y calabaza. Qué entra en cada una y qué modelos no se graban.",
+  "category": "Personalización",
+  "answer": "En un mate se pueden grabar tres superficies: la virola de metal (el anillo de la boca), la faja de cuero de los mates forrados y el frente de la calabaza en el mate criollo. La virola es ideal para textos cortos; el cuero y la calabaza tienen más lugar para fotos, escudos y dibujos.",
+  "sections": [
+    {
+      "heading": "Las tres superficies",
+      "list": [
+        "Virola: anillo de metal angosto. Entran nombres, iniciales, fechas o un logo simple, y el texto sigue la curva. Qué es y de qué material puede ser está en [qué es la virola de un mate](/blog/que-es-la-virola-de-un-mate-y-de-que-material-puede-ser).",
+        "Cuero: la faja que recubre los mates forrados. Tiene buena superficie para imágenes y el grabado toma un tono tostado.",
+        "Calabaza: el frente del mate criollo al natural. Hecho con el fruto de la [Lagenaria siceraria](https://es.wikipedia.org/wiki/Lagenaria_siceraria), permite composiciones grandes como retratos o paisajes."
+      ],
+      "bullets": true,
+      "paragraphs": ["Cada una tiene un espacio y un estilo distinto:"]
+    },
+    {
+      "heading": "Qué modelos no se pueden grabar",
+      "paragraphs": [
+        "No todos los mates admiten grabado. El mate torpedo con virola lisa no se puede personalizar porque la virola va en diagonal y la máquina no graba en ese ángulo. Los modelos y sus diferencias están en [tipos de mate: imperial, camionero, torpedo y más](/blog/tipos-de-mate-imperial-camionero-torpedo-y-mas); el más elegido para grabar es el [camionero](/blog/que-es-un-mate-camionero)."
+      ]
+    },
+    {
+      "heading": "Cómo elegir la superficie",
+      "paragraphs": [
+        "Si querés un detalle discreto que se vea al cebar, elegí la virola; para saber qué entra, mirá [qué se puede grabar en la virola](/blog/que-se-puede-grabar-en-la-virola-de-un-mate). Si la imagen es la protagonista, elegí cuero o calabaza; para fotos, mirá [¿se puede grabar una foto en un mate?](/blog/se-puede-grabar-una-foto-en-un-mate).",
+        "En el [personalizador](/customize) cambiás de superficie con un toque y ves el mate correspondiente. Después del grabado, el mate se cura igual que cualquier otro: [mate forrado en cuero](/blog/como-curar-un-mate-forrado-en-cuero) o [mate de calabaza](/blog/como-curar-un-mate-de-calabaza).",
+        "Resumen del servicio en [mates personalizados](/mates-personalizados)."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "question": "¿Se puede grabar el cuero de un mate?",
+      "answer": "Sí. La faja de cuero de los mates forrados se graba con láser y toma un tono tostado; es buena para fotos y escudos."
+    },
+    {
+      "question": "¿Se puede grabar un mate de calabaza sin forrar?",
+      "answer": "Sí, en el mate criollo se graba el frente de la calabaza al natural."
+    },
+    {
+      "question": "¿Se puede personalizar un mate torpedo?",
+      "answer": "El torpedo con virola lisa no, porque la virola va en diagonal y no se puede grabar en ese ángulo."
+    },
+    {
+      "question": "¿Qué superficie conviene para un texto corto?",
+      "answer": "La virola: un nombre, unas iniciales o una fecha se leen muy bien sobre el anillo de metal."
+    }
+  ],
+  "related": [
+    "que-se-puede-grabar-en-la-virola-de-un-mate",
+    "tipos-de-mate-imperial-camionero-torpedo-y-mas",
+    "se-puede-grabar-una-foto-en-un-mate",
+    "que-es-la-virola-de-un-mate-y-de-que-material-puede-ser"
+  ],
+  "cta": {
+    "label": "Diseñá tu mate en el personalizador",
+    "href": "/customize"
+  },
+  "datePublished": "2026-12-21",
+  "dateModified": "2026-12-21"
+}
