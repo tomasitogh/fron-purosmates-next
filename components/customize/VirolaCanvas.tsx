@@ -31,6 +31,9 @@ import {
   shapePoints,
   virolaTextNodeRotation,
 } from './constants';
+import { GRAB_FRAME_PROPS } from '@/lib/customize/grab-area';
+import GrabHalo, { elementHitFunc } from './GrabHalo';
+import { useStageDeselect } from './useStageDeselect';
 import type { DesignElement, ShapeElement } from './types';
 
 export interface ElementPatch {
@@ -64,6 +67,14 @@ function norm360(deg: number): number {
 function clipToRing(ctx: Konva.Context) {
   ctx.arc(0, 0, OUTER_RADIUS, 0, Math.PI * 2, false);
   ctx.arc(0, 0, INNER_RADIUS, 0, Math.PI * 2, true);
+}
+
+/** Aire que se le da al área de agarre por fuera del anillo (unidades de diseño) */
+const GRAB_OVERFLOW = 14;
+
+function clipToGrabRing(ctx: Konva.Context) {
+  ctx.arc(0, 0, OUTER_RADIUS + GRAB_OVERFLOW, 0, Math.PI * 2, false);
+  ctx.arc(0, 0, INNER_RADIUS - GRAB_OVERFLOW, 0, Math.PI * 2, true);
 }
 
 const RING_TEXT_PATH = ringTextPathData(TEXT_RADIUS);
@@ -132,6 +143,7 @@ function VirolaTextElement({
       ref={textRef}
       id={element.id}
       draggable
+      hitFunc={elementHitFunc}
       data={flipped ? RING_TEXT_PATH_INVERTED : RING_TEXT_PATH}
       text={element.text}
       fontFamily={element.fontFamily}
@@ -162,6 +174,7 @@ function VirolaShapeElement({ element, onSelect, onUpdateElement }: VirolaShapeE
   const common = {
     id: element.id,
     draggable: true,
+    hitFunc: elementHitFunc,
     onClick: () => onSelect(element.id),
     onTap: () => onSelect(element.id),
     onDragStart: () => onSelect(element.id),
@@ -227,7 +240,6 @@ function VirolaShapeElement({ element, onSelect, onUpdateElement }: VirolaShapeE
         strokeWidth={strokeWidth}
         lineCap="round"
         fillEnabled={false}
-        hitStrokeWidth={Math.max(24, strokeWidth + 16)}
       />
     );
   }
@@ -248,6 +260,7 @@ function VirolaPathElement({ element, onSelect, onUpdateElement }: VirolaPathEle
     <Path
       id={element.id}
       draggable
+      hitFunc={elementHitFunc}
       onClick={() => onSelect(element.id)}
       onTap={() => onSelect(element.id)}
       onDragStart={() => onSelect(element.id)}
@@ -344,9 +357,7 @@ export default function VirolaCanvas({
     }
   }, [selectedElement, elements]);
 
-  const handleStagePointerDown = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
-    if (e.target === e.target.getStage()) onSelect(null);
-  };
+  const stageDeselect = useStageDeselect(onSelect);
 
   /**
    * Ángulo polar del puntero en el espacio de diseño (0° = arriba, horario).
@@ -364,14 +375,11 @@ export default function VirolaCanvas({
   };
 
   return (
-    <div ref={containerRef} className="relative w-full" style={{ touchAction: 'none' }}>
+    // pan-y: en el celu se puede scrollear la página con el dedo sobre el lienzo.
+    // Al tocar un elemento, Konva cancela el scroll (preventDefault) y se arrastra.
+    <div ref={containerRef} className="relative w-full" style={{ touchAction: 'pan-y' }}>
       {stageSize > 0 && (
-        <Stage
-          width={stageSize}
-          height={stageSize}
-          onMouseDown={handleStagePointerDown}
-          onTouchStart={handleStagePointerDown}
-        >
+        <Stage width={stageSize} height={stageSize} {...stageDeselect}>
           <Layer>
             <Group x={stageSize / 2} y={stageSize / 2} scaleX={scale} scaleY={scale}>
               {/* Guía visual: la virola (no escucha eventos) */}
@@ -478,6 +486,9 @@ export default function VirolaCanvas({
               )}
 
               {/* Diseño del usuario, recortado al anillo */}
+              <Group clipFunc={clipToGrabRing}>
+                <GrabHalo color="rgba(212, 175, 55, 0.35)" />
+              </Group>
               <Group clipFunc={clipToRing}>
                 {elements.map((el) => {
                   if (el.type === 'text') {
@@ -516,6 +527,7 @@ export default function VirolaCanvas({
 
             <Transformer
               ref={transformerRef}
+              {...GRAB_FRAME_PROPS}
               keepRatio
               enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
               anchorSize={10}

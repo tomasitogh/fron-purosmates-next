@@ -35,8 +35,7 @@ interface CustomizeToolbarProps {
   surface?: CustomizeSurface;
   selectedElement: DesignElement | null;
   uploading: boolean;
-  /** `flipped`: solo virola, agrega el texto invertido (mirando hacia el centro) */
-  onAddText: (text: string, flipped: boolean) => void;
+  onAddText: (text: string) => void;
   onAddShape: (shape: ShapeKind) => void;
   onUploadImage: (file: File) => void;
   onUpdateSelected: (patch: SelectedElementPatch) => void;
@@ -79,13 +78,12 @@ export default function CustomizeToolbar({
 }: CustomizeToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [newText, setNewText] = useState('');
-  const [newTextFlipped, setNewTextFlipped] = useState(false);
   const isVirola = surface === 'virola';
 
   const submitNewText = () => {
     const text = newText.trim();
     if (!text) return;
-    onAddText(text, isVirola && newTextFlipped);
+    onAddText(text);
     setNewText('');
   };
 
@@ -341,12 +339,6 @@ export default function CustomizeToolbar({
                 className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm transition focus:border-[#254642] focus:ring-1 focus:ring-[#254642] focus:outline-none"
                 placeholder="Escribí tu texto"
               />
-              {isVirola && (
-                <FlipTextToggle
-                  flipped={newTextFlipped}
-                  onToggle={() => setNewTextFlipped((v) => !v)}
-                />
-              )}
               {newText.trim().length > 0 && (
                 <button
                   type="button"
