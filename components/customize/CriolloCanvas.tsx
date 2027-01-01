@@ -16,8 +16,8 @@ import {
   HEART_PATH,
   shapePoints,
 } from './constants';
-import { TRANSFORMER_GRAB_PROPS } from '@/lib/customize/grab-area';
-import GrabHalo, { grabHitFunc } from './GrabHalo';
+import { GRAB_FRAME_PROPS } from '@/lib/customize/grab-area';
+import GrabHalo, { elementHitFunc } from './GrabHalo';
 import { useStageDeselect } from './useStageDeselect';
 import type { DesignElement, ShapeElement } from './types';
 
@@ -263,7 +263,7 @@ export default function CriolloCanvas({
                         y={posY}
                         rotation={el.rotation ?? 0}
                         draggable
-                        hitFunc={grabHitFunc}
+                        hitFunc={elementHitFunc}
                         align="center"
                         verticalAlign="middle"
                         onClick={() => onSelect(el.id)}
@@ -284,7 +284,7 @@ export default function CriolloCanvas({
                       scaleX: el.scale,
                       scaleY: el.scale,
                       draggable: true,
-                      hitFunc: grabHitFunc,
+                      hitFunc: elementHitFunc,
                       onClick: () => onSelect(el.id),
                       onTap: () => onSelect(el.id),
                       onDragStart: () => onSelect(el.id),
@@ -310,7 +310,7 @@ export default function CriolloCanvas({
                         scaleX={el.scale}
                         scaleY={el.scale}
                         draggable
-                        hitFunc={grabHitFunc}
+                        hitFunc={elementHitFunc}
                         onClick={() => onSelect(el.id)}
                         onTap={() => onSelect(el.id)}
                         onDragStart={() => onSelect(el.id)}
@@ -327,12 +327,13 @@ export default function CriolloCanvas({
               {/* Transformer para escalar y rotar */}
               <Transformer
                 ref={transformerRef}
-                {...TRANSFORMER_GRAB_PROPS}
+                {...GRAB_FRAME_PROPS}
                 keepRatio={true}
                 rotateEnabled={true}
                 enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
                 boundBoxFunc={(oldBox, newBox) => {
-                  if (newBox.width < 12 || newBox.height < 12) return oldBox;
+                  // Mínimo sobre el lado más largo: una línea siempre mide menos de 12 px de alto
+                  if (Math.max(newBox.width, newBox.height) < 12) return oldBox;
                   return newBox;
                 }}
                 anchorSize={8}

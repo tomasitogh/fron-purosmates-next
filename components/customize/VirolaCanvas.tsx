@@ -31,8 +31,8 @@ import {
   shapePoints,
   virolaTextNodeRotation,
 } from './constants';
-import { TRANSFORMER_GRAB_PROPS } from '@/lib/customize/grab-area';
-import GrabHalo, { grabHitFunc } from './GrabHalo';
+import { GRAB_FRAME_PROPS } from '@/lib/customize/grab-area';
+import GrabHalo, { elementHitFunc } from './GrabHalo';
 import { useStageDeselect } from './useStageDeselect';
 import type { DesignElement, ShapeElement } from './types';
 
@@ -75,12 +75,6 @@ const GRAB_OVERFLOW = 14;
 function clipToGrabRing(ctx: Konva.Context) {
   ctx.arc(0, 0, OUTER_RADIUS + GRAB_OVERFLOW, 0, Math.PI * 2, false);
   ctx.arc(0, 0, INNER_RADIUS - GRAB_OVERFLOW, 0, Math.PI * 2, true);
-}
-
-/** El dibujo se recorta justo al anillo; la zona donde se lo puede agarrar, un poco más afuera */
-function clipDesign(ctx: Konva.Context) {
-  if ('hitCanvas' in ctx.canvas) clipToGrabRing(ctx);
-  else clipToRing(ctx);
 }
 
 const RING_TEXT_PATH = ringTextPathData(TEXT_RADIUS);
@@ -149,7 +143,7 @@ function VirolaTextElement({
       ref={textRef}
       id={element.id}
       draggable
-      hitFunc={grabHitFunc}
+      hitFunc={elementHitFunc}
       data={flipped ? RING_TEXT_PATH_INVERTED : RING_TEXT_PATH}
       text={element.text}
       fontFamily={element.fontFamily}
@@ -180,7 +174,7 @@ function VirolaShapeElement({ element, onSelect, onUpdateElement }: VirolaShapeE
   const common = {
     id: element.id,
     draggable: true,
-    hitFunc: grabHitFunc,
+    hitFunc: elementHitFunc,
     onClick: () => onSelect(element.id),
     onTap: () => onSelect(element.id),
     onDragStart: () => onSelect(element.id),
@@ -266,7 +260,7 @@ function VirolaPathElement({ element, onSelect, onUpdateElement }: VirolaPathEle
     <Path
       id={element.id}
       draggable
-      hitFunc={grabHitFunc}
+      hitFunc={elementHitFunc}
       onClick={() => onSelect(element.id)}
       onTap={() => onSelect(element.id)}
       onDragStart={() => onSelect(element.id)}
@@ -495,7 +489,7 @@ export default function VirolaCanvas({
               <Group clipFunc={clipToGrabRing}>
                 <GrabHalo color="rgba(212, 175, 55, 0.35)" />
               </Group>
-              <Group clipFunc={clipDesign}>
+              <Group clipFunc={clipToRing}>
                 {elements.map((el) => {
                   if (el.type === 'text') {
                     return (
@@ -533,7 +527,7 @@ export default function VirolaCanvas({
 
             <Transformer
               ref={transformerRef}
-              {...TRANSFORMER_GRAB_PROPS}
+              {...GRAB_FRAME_PROPS}
               keepRatio
               enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
               anchorSize={10}

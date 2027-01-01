@@ -9,9 +9,6 @@ import type Konva from 'konva';
 /** Margen extra alrededor del elemento */
 export const GRAB_PADDING_PX = 14;
 
-/** Distancia entre el elemento y la manija de rotar */
-const ROTATE_HANDLE_OFFSET = 50;
-
 /**
  * Props del marco de selección: se separa del elemento hasta su área de agarre,
  * así los puntos de las esquinas no tapan los elementos finitos.
@@ -19,13 +16,20 @@ const ROTATE_HANDLE_OFFSET = 50;
  * Con `padding`, Konva acerca la manija de rotar al elemento (le resta el margen)
  * pero no acorta su línea guía: se la vuelve a ubicar en la punta de la línea.
  */
-export const TRANSFORMER_GRAB_PROPS = {
-  padding: GRAB_PADDING_PX,
-  rotateAnchorOffset: ROTATE_HANDLE_OFFSET,
-  anchorStyleFunc: (anchor: Konva.Rect) => {
-    if (anchor.hasName('rotater')) anchor.y(-ROTATE_HANDLE_OFFSET);
-  },
-};
+function grabFrameProps(padding: number, rotateHandleOffset: number) {
+  return {
+    padding,
+    rotateAnchorOffset: rotateHandleOffset,
+    anchorStyleFunc: (anchor: Konva.Rect) => {
+      if (anchor.hasName('rotater')) anchor.y(-rotateHandleOffset);
+    },
+  };
+}
+
+export const GRAB_FRAME_PROPS = grabFrameProps(GRAB_PADDING_PX, 50);
+
+/** La faja de cuero es muy baja en el celu: con el marco común, los puntos se salen del lienzo */
+export const LEATHER_GRAB_FRAME_PROPS = grabFrameProps(8, 26);
 
 /** Lado mínimo del área (44 px es el mínimo táctil que recomienda Apple) */
 export const MIN_GRAB_SIZE_PX = 44;

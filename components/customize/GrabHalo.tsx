@@ -31,9 +31,13 @@ function elementCenter(shape: Konva.Shape): { x: number; y: number } {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Pinta el área de agarre: una banda curva para el texto de la virola, una caja para el resto */
-function paintGrabArea(ctx: Context, shape: Konva.Shape, color: string) {
+/**
+ * Pinta la silueta de un elemento, con o sin el margen de agarre: una banda curva
+ * para el texto de la virola, una caja para el resto.
+ */
+function paintArea(ctx: Context, shape: Konva.Shape, color: string, withMargin: boolean) {
   const scale = shape.getAbsoluteScale().x;
+  const area = (box: Box) => (withMargin ? expandToGrabArea(box, scale) : box);
   ctx.beginPath();
 
   if (shape instanceof Konva.TextPath) {
@@ -41,20 +45,16 @@ function paintGrabArea(ctx: Context, shape: Konva.Shape, color: string) {
     if (!first) return;
     ctx.moveTo(first.p0.x, first.p0.y);
     shape.glyphInfo.forEach(({ p1 }) => ctx.lineTo(p1.x, p1.y));
-    const fontSize = shape.fontSize();
-    ctx.setAttr(
-      'lineWidth',
-      expandToGrabArea({ x: 0, y: 0, width: 0, height: fontSize }, scale).height
-    );
-    ctx.setAttr('lineCap', 'round');
+    ctx.setAttr('lineWidth', area({ x: 0, y: 0, width: 0, height: shape.fontSize() }).height);
+    ctx.setAttr('lineCap', withMargin ? 'round' : 'butt');
     ctx.setAttr('lineJoin', 'round');
     ctx.setAttr('strokeStyle', color);
     ctx.stroke();
     return;
   }
 
-  const { x, y, width, height } = expandToGrabArea(elementBox(shape), scale);
-  const r = Math.min(width, height, 28 / Math.abs(scale || 1)) / 2;
+  const { x, y, width, height } = area(elementBox(shape));
+  const r = withMargin ? Math.min(width, height, 28 / Math.abs(scale || 1)) / 2 : 0;
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + width, y, x + width, y + height, r);
   ctx.arcTo(x + width, y + height, x, y + height, r);
@@ -65,12 +65,25 @@ function paintGrabArea(ctx: Context, shape: Konva.Shape, color: string) {
   ctx.fill();
 }
 
+/** Igual que `paintArea`, pero desde el Group que contiene a los elementos */
+function paintAreaFromParent(ctx: Context, shape: Konva.Shape, color: string) {
+  const m = shape.getTransform().getMatrix();
+  ctx.save();
+  ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+  paintArea(ctx, shape, color, true);
+  ctx.restore();
+}
+
+/** Los elementos del diseño son los únicos con id (los puntos del Transformer no tienen) */
+const isElement = (node: Konva.Node): node is Konva.Shape =>
+  node instanceof Konva.Shape && node.id() !== '' && node.draggable();
+
 /**
- * `hitFunc` de los elementos: se agarran desde un área más grande que el dibujo.
- * Sin esto, errarle por poco a una letra scrollea la página en vez de mover el texto.
+ * `hitFunc` de los elementos: se tocan en toda su caja, también en los huecos del
+ * dibujo. El margen extra lo agrega `GrabHalo`.
  */
-export function grabHitFunc(ctx: Context, shape: Konva.Shape) {
-  paintGrabArea(ctx, shape, shape.colorKey);
+export function elementHitFunc(ctx: Context, shape: Konva.Shape) {
+  paintArea(ctx, shape, shape.colorKey, false);
 }
 
 interface Grabbed {
@@ -84,9 +97,13 @@ interface Grabbed {
 }
 
 /**
- * Feedback al agarrar un elemento, estilo iOS: mientras está apretado se agranda
- * y se ilumina su área de agarre. Va en el mismo Group que los elementos y antes
- * que ellos, para quedar por detrás. Es puramente visual: no toca el diseño.
+ * Área para agarrar los elementos, más grande que el dibujo: sin esto, errarle por
+ * poco a una letra scrollea la página en vez de mover el texto. Mientras un
+ * elemento está apretado se agranda y se ilumina su área, estilo iOS.
+ *
+ * Va antes que los elementos (queda por detrás): así, si el margen de uno cae
+ * encima de otro, tocar justo sobre un dibujo siempre agarra ese dibujo.
+ * Es puramente visual: no toca el diseño.
  */
 export default function GrabHalo({ color }: { color: string }) {
   const haloRef = useRef<Konva.Shape>(null);
@@ -102,13 +119,23 @@ export default function GrabHalo({ color }: { color: string }) {
 
     halo.sceneFunc((ctx) => {
       if (!grabbed?.shape.getLayer()) return;
-      const m = grabbed.shape.getTransform().getMatrix();
       ctx.save();
-      ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
       ctx.setAttr('globalAlpha', Math.max(0, Math.min(1, grabbed.progress)));
-      paintGrabArea(ctx, grabbed.shape, color);
+      paintAreaFromParent(ctx, grabbed.shape, color);
       ctx.restore();
     });
+
+    // Cada margen se pinta con el color clave de su elemento: para Konva, tocar
+    // el margen es tocar el elemento.
+    halo.hitFunc((ctx) => {
+      halo
+        .getLayer()
+        ?.find(isElement)
+        .forEach((node) => {
+          if (isElement(node)) paintAreaFromParent(ctx, node, node.colorKey);
+        });
+    });
+    halo.getLayer()?.batchDraw();
 
     /** Escala alrededor del centro moviendo el offset: x/y no cambian, así el drag no se entera */
     const apply = (g: Grabbed, progress: number) => {
@@ -154,8 +181,7 @@ export default function GrabHalo({ color }: { color: string }) {
     const handlePress = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
       settle();
       const shape = e.target;
-      // Solo los elementos del diseño tienen id (los puntos del Transformer no)
-      if (!(shape instanceof Konva.Shape) || !shape.id() || !shape.draggable()) return;
+      if (!isElement(shape)) return;
       if ('touches' in e.evt && e.evt.touches.length > 1) return;
       grabbed = {
         shape,
@@ -182,5 +208,5 @@ export default function GrabHalo({ color }: { color: string }) {
     };
   }, [color]);
 
-  return <Shape ref={haloRef} listening={false} />;
+  return <Shape ref={haloRef} />;
 }
