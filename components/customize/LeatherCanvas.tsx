@@ -20,6 +20,9 @@ import {
   VIROLA_LINE_ARC_PATH,
   shapePoints,
 } from './constants';
+import { TRANSFORMER_GRAB_PROPS } from '@/lib/customize/grab-area';
+import GrabHalo, { grabHitFunc } from './GrabHalo';
+import { useStageDeselect } from './useStageDeselect';
 import type { DesignElement, ShapeElement } from './types';
 
 export interface ElementPatch {
@@ -56,7 +59,6 @@ function shapeNode(el: ShapeElement, common: Record<string, unknown>): React.Rea
         strokeWidth={strokeWidth}
         lineCap="round"
         fillEnabled={false}
-        hitStrokeWidth={Math.max(24, strokeWidth + 16)}
       />
     );
   }
@@ -137,11 +139,7 @@ export default function LeatherCanvas({
     }
   }, [selectedId, elements, fontsReady]);
 
-  const handleStagePointerDown = (e: KonvaEventObject<MouseEvent | TouchEvent>) => {
-    if (e.target === e.target.getStage()) {
-      onSelect(null);
-    }
-  };
+  const stageDeselect = useStageDeselect(onSelect);
 
   const handleDragEnd = (el: DesignElement, e: KonvaEventObject<DragEvent>) => {
     onUpdateElement(el.id, { x: Math.round(e.target.x()), y: Math.round(e.target.y()) });
@@ -229,13 +227,14 @@ export default function LeatherCanvas({
   }
 
   return (
-    <div ref={containerRef} className="relative w-full" style={{ touchAction: 'none' }}>
+    // pan-y: en el celu se puede scrollear la página con el dedo sobre el lienzo.
+    // Al tocar un elemento, Konva cancela el scroll (preventDefault) y se arrastra.
+    <div ref={containerRef} className="relative w-full" style={{ touchAction: 'pan-y' }}>
       {stageWidth > 0 && (
         <Stage
           width={stageWidth}
           height={stageHeight}
-          onMouseDown={handleStagePointerDown}
-          onTouchStart={handleStagePointerDown}
+          {...stageDeselect}
           className="mx-auto flex justify-center"
         >
           <Layer>
@@ -353,6 +352,8 @@ export default function LeatherCanvas({
                 </>
               )}
 
+              <GrabHalo color="rgba(255, 255, 255, 0.3)" />
+
               {/* Grupo de elementos de grabado láser */}
               <Group
                 clipFunc={(ctx) => {
@@ -378,6 +379,7 @@ export default function LeatherCanvas({
                         y={posY}
                         rotation={el.rotation ?? 0}
                         draggable
+                        hitFunc={grabHitFunc}
                         align="center"
                         verticalAlign="middle"
                         onClick={() => onSelect(el.id)}
@@ -398,6 +400,7 @@ export default function LeatherCanvas({
                       scaleX: el.scale,
                       scaleY: el.scale,
                       draggable: true,
+                      hitFunc: grabHitFunc,
                       onClick: () => onSelect(el.id),
                       onTap: () => onSelect(el.id),
                       onDragStart: () => onSelect(el.id),
@@ -423,6 +426,7 @@ export default function LeatherCanvas({
                         scaleX={el.scale}
                         scaleY={el.scale}
                         draggable
+                        hitFunc={grabHitFunc}
                         onClick={() => onSelect(el.id)}
                         onTap={() => onSelect(el.id)}
                         onDragStart={() => onSelect(el.id)}
@@ -439,6 +443,9 @@ export default function LeatherCanvas({
               {/* Transformer para escalar y rotar */}
               <Transformer
                 ref={transformerRef}
+                {...TRANSFORMER_GRAB_PROPS}
+                // La faja es muy baja en el celu: con el margen completo los puntos se salen del lienzo
+                padding={8}
                 keepRatio={true}
                 rotateEnabled={true}
                 enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
